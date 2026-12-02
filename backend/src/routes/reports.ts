@@ -1,0 +1,69 @@
+import { Router } from 'express';
+import { salesReport, suppliesReport } from '../controllers/reports';
+import { authorize } from '../middleware/authorize';
+import { SEMUA_PERAN } from '../config/roles';
+
+// Sudah dipasang di belakang `authenticate` pada routes/index.ts.
+const router = Router();
+
+/**
+ * @swagger
+ * /reports/sales:
+ *   get:
+ *     summary: Rekap penjualan per periode (semua peran)
+ *     description: Tidak dipaginasi. Tanpa data pada periode -> total 0, items [] dan pesan 'Tidak ada data pada periode terpilih.'
+ *     tags: [Reports]
+ *     parameters:
+ *       - $ref: '#/components/parameters/TanggalAwalWajib'
+ *       - $ref: '#/components/parameters/TanggalAkhirWajib'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data: { $ref: '#/components/schemas/SalesReport' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       422:
+ *         description: ERR-VAL-01 (tanggal wajib diisi) / ERR-VAL-05 (tanggal awal > tanggal akhir)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ApiError' }
+ */
+router.get('/sales', authorize(...SEMUA_PERAN), salesReport);
+
+/**
+ * @swagger
+ * /reports/supplies:
+ *   get:
+ *     summary: Rekap supply per periode (semua peran)
+ *     description: Tidak dipaginasi. Tanpa data pada periode -> total 0, items [] dan pesan 'Tidak ada data pada periode terpilih.'
+ *     tags: [Reports]
+ *     parameters:
+ *       - $ref: '#/components/parameters/TanggalAwalWajib'
+ *       - $ref: '#/components/parameters/TanggalAkhirWajib'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data: { $ref: '#/components/schemas/SuppliesReport' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       422:
+ *         description: ERR-VAL-01 (tanggal wajib diisi) / ERR-VAL-05 (tanggal awal > tanggal akhir)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ApiError' }
+ */
+router.get('/supplies', authorize(...SEMUA_PERAN), suppliesReport);
+
+export default router;
