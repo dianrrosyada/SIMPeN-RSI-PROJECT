@@ -3,7 +3,7 @@
 CV. Barokah Media Globalindo · Kelompok 7 · Rekayasa Sistem Informasi 2026 Ganjil
 
 Aplikasi web lengkap sesuai FSD & TSD, dengan **3 peran**: Superadmin, Admin, dan User.
-Frontend React berkomunikasi dengan backend Express memakai **Fetch API** (tanpa Axios),
+Frontend React berkomunikasi dengan backend Express memakai **Fetch API**,
 lewat satu modul `frontend/src/lib/api.ts`.
 
 | Bagian | Teknologi |
@@ -88,22 +88,5 @@ Login memakai **email** dan kata sandi.
 | Kelola Pengguna | semua akun | hanya akun User | ❌ |
 | Mengubah peran akun lain | ✅ | ❌ | ❌ |
 
-Peran TSD **ADMIN** dipetakan ke Superadmin dan Admin, sedangkan **PEMILIK** dipetakan ke User.
-Frontend menyembunyikan menu dan tombol sesuai peran, sementara backend tetap menolak dengan 403.
-User yang membuka URL form langsung (mis. `/transaksi/tambah`) dikembalikan ke Beranda.
 
-## Layar (FSD 3.1)
-
-| Layar | Route | File |
-|---|---|---|
-| SCR-01 Login | `/login` | `pages/LoginPage.tsx` |
-| SCR-02 Beranda | `/beranda` | `pages/BerandaPage.tsx` |
-| SCR-03 Daftar Produk | `/produk` | `pages/ProductListPage.tsx` |
-| SCR-04 Kelola Data Produk | `/produk/tambah`, `/produk/{id}/ubah` | `pages/ProductFormPage.tsx` |
-| SCR-05 Histori Harga | `/riwayat-harga` | `pages/PriceHistoryPage.tsx` |
-| SCR-06 / 09 Form Transaksi & Supply | `/transaksi/tambah`, `/transaksi/{id}/koreksi`, `/supply/...` | `pages/TransactionFormPage.tsx` |
-| SCR-07 / 10 Riwayat + SCR-08 / 11 Detail | `/transaksi`, `/transaksi/{id}`, `/supply`, `/supply/{id}` | `pages/RiwayatPage.tsx` |
-| SCR-12 / 13 Rekap | `/laporan/penjualan`, `/laporan/supply` | `pages/RekapPage.tsx` |
-| SCR-14 Kelola Akun | `/akun` | `pages/AkunPage.tsx` |
-| Kelola Pengguna (tambahan) | `/pengguna` | `pages/PenggunaPage.tsx` |
 

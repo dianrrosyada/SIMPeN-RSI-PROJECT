@@ -3,6 +3,10 @@ import { StatusBadge } from '../components/Badge';
 import ConfirmDialog from '../components/ConfirmDialog';
 import FormField, { fieldA11y } from '../components/FormField';
 import { Spinner } from '../components/Icon';
+<<<<<<< HEAD
+import NoteBox from '../components/NoteBox';
+=======
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import PageHeader from '../components/PageHeader';
 import { ErrorState, LoadingState } from '../components/StatePanel';
 import { useToast } from '../context/toastContext';
@@ -11,7 +15,11 @@ import { createProduct, listAllProducts, listCategories, setProductStatus, updat
 import { getErrorMessage, getFieldErrors } from '../lib/errors';
 import { formatRupiah } from '../lib/format';
 import { navigate } from '../lib/router';
+<<<<<<< HEAD
+import { buttonPrimary, buttonSecondary, cardBase, inputClass } from '../lib/styles';
+=======
 import { buttonPrimary, buttonSecondary, cardBase, inputClass, noteBox } from '../lib/styles';
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import { checkPositive, checkText, compact, toNumber, type FormErrors } from '../lib/validation';
 import type { Product, ProductInput, StatusAktif } from '../types';
 
@@ -77,7 +85,15 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       <div className={`${cardBase} px-6 py-7 sm:px-8`}>
         <fieldset>
           <legend className="mb-2 text-sm font-bold text-text">Aksi</legend>
+<<<<<<< HEAD
+          <div
+            className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-primary-soft/70 p-1.5"
+            role="radiogroup"
+            aria-label="Aksi"
+          >
+=======
           <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Aksi">
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
             {aksiOptions.map((option) => {
               const active = aksi === option.value;
               return (
@@ -87,8 +103,15 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
                   role="radio"
                   aria-checked={active}
                   onClick={() => changeAksi(option.value)}
+<<<<<<< HEAD
+                  className={`h-10 min-w-28 rounded-lg px-6 text-sm font-bold transition sm:min-w-36 ${
+                    active
+                      ? 'bg-primary bg-button-gradient text-white shadow-button'
+                      : 'text-text-muted hover:bg-white/80 hover:text-text'
+=======
                   className={`h-12 min-w-36 rounded-control border px-6 text-sm font-bold transition sm:min-w-56 ${
                     active ? 'border-primary bg-primary text-white' : 'border-input bg-surface text-text hover:bg-surface-muted'
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                   }`}
                 >
                   {option.label}
@@ -99,7 +122,11 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         </fieldset>
 
         {needsProduct ? (
+<<<<<<< HEAD
+          <div className="mt-6 max-w-xl">
+=======
           <div className="mt-7 max-w-xl">
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
             {products.error ? (
               <ErrorState error={products.error} onRetry={products.reload} />
             ) : products.isLoading ? (
@@ -108,7 +135,11 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
               <FormField id="produk" label="Pilih produk" required>
                 <select
                   id="produk"
+<<<<<<< HEAD
+                  className={`${inputClass(false)} font-bold ${selected ? 'border-primary/60' : ''}`}
+=======
                   className={inputClass(false)}
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                   value={selected?.produk_id ?? ''}
                   onChange={(e) => pickProduct(e.target.value)}
                 >
@@ -127,6 +158,10 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
             ) : null}
           </div>
         ) : null}
+<<<<<<< HEAD
+        {needsProduct ? <hr className="mt-6 border-border" /> : null}
+=======
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 
         <ProductEditor
           key={`${aksi}:${selected?.produk_id ?? ''}`}
@@ -284,10 +319,17 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
           </FormField>
           <FormField id="harga_jual" label="Harga jual" error={errors.harga_jual} required={!readOnly} hint="Masukkan harga yang sudah termasuk pajak">
             <div className="relative">
+<<<<<<< HEAD
+              <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-bold text-text-muted">Rp</span>
+              <input
+                {...fieldA11y('harga_jual', errors.harga_jual, 'Masukkan harga yang sudah termasuk pajak')}
+                className={`${inputClass(Boolean(errors.harga_jual))} pl-10 font-bold tabular`}
+=======
               <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-text-muted">Rp</span>
               <input
                 {...fieldA11y('harga_jual', errors.harga_jual, 'Masukkan harga yang sudah termasuk pajak')}
                 className={`${inputClass(Boolean(errors.harga_jual))} pl-10 tabular`}
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                 inputMode="decimal"
                 value={form.harga_jual}
                 onChange={(e) => set('harga_jual')(e.target.value)}
@@ -311,6 +353,15 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
               </select>
             )}
           </FormField>
+<<<<<<< HEAD
+          <NoteBox className="self-end">
+            Setiap perubahan harga dapat dilihat kembali di menu Histori Harga. Produk yang dinonaktifkan tetap tersimpan, tetapi tidak dapat dipilih saat mencatat penjualan atau supply.
+          </NoteBox>
+        </div>
+
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <button type="submit" className={`${buttonPrimary} sm:min-w-48`} disabled={saving || (needsProduct && !selected)}>
+=======
           <p className={`${noteBox} self-end leading-relaxed`}>
             Setiap perubahan harga dapat dilihat kembali di menu Histori Harga. Produk yang dinonaktifkan tetap tersimpan, tetapi tidak dapat dipilih saat mencatat penjualan atau supply.
           </p>
@@ -318,6 +369,7 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
 
         <div className="mt-9 flex flex-col gap-3 sm:flex-row">
           <button type="submit" className={`${buttonPrimary} sm:min-w-56`} disabled={saving || (needsProduct && !selected)}>
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
             {saving ? <Spinner size={16} /> : null}
             {aksi === 'status'
               ? selected?.status === 'NONAKTIF'
@@ -325,7 +377,11 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
                 : 'Nonaktifkan'
               : 'Simpan'}
           </button>
+<<<<<<< HEAD
+          <button type="button" className={`${buttonSecondary} sm:min-w-36`} onClick={() => navigate('/produk')} disabled={saving}>
+=======
           <button type="button" className={`${buttonSecondary} sm:min-w-48`} onClick={() => navigate('/produk')} disabled={saving}>
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
             Batal
           </button>
         </div>
