@@ -4,10 +4,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import FormField, { fieldA11y } from '../components/FormField';
 import Icon, { Spinner } from '../components/Icon';
 import Modal from '../components/Modal';
-<<<<<<< HEAD
 import NoteBox from '../components/NoteBox';
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import PageHeader from '../components/PageHeader';
 import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel';
@@ -21,19 +18,11 @@ import { formatWaktu } from '../lib/format';
 import { manageableRoles, roleLabels } from '../lib/permissions';
 import {
   buttonGhost,
-<<<<<<< HEAD
   buttonGhostDanger,
   buttonPrimary,
   buttonSecondary,
   filterCard,
   inputClass,
-=======
-  buttonPrimary,
-  buttonSecondary,
-  cardBase,
-  inputClass,
-  noteBox,
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
   tableBase,
   tableWrap,
   tdBase,
@@ -118,7 +107,6 @@ export default function PenggunaPage() {
         }
       />
 
-<<<<<<< HEAD
       <form onSubmit={submitNow} className={`${filterCard} md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_auto] xl:items-end`}>
         <FormField id="q" label="Kata kunci">
           <div className="relative">
@@ -137,19 +125,6 @@ export default function PenggunaPage() {
               onChange={(e) => changeQ(e.target.value)}
             />
           </div>
-=======
-      <form onSubmit={submitNow} className={`${cardBase} mb-7 grid gap-5 px-6 py-6 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_auto] xl:items-end`}>
-        <FormField id="q" label="Kata kunci">
-          <input
-            id="q"
-            className={inputClass(false)}
-            placeholder="Nama lengkap atau email"
-            maxLength={100}
-            autoComplete="off"
-            value={q}
-            onChange={(e) => changeQ(e.target.value)}
-          />
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
         </FormField>
         <FormField id="peran" label="Peran">
           <select id="peran" className={inputClass(false)} value={peran}
@@ -200,30 +175,18 @@ export default function PenggunaPage() {
                   <th className={thBase}>Peran</th>
                   <th className={thBase}>Status</th>
                   <th className={thBase}>Terakhir masuk</th>
-<<<<<<< HEAD
                   <th className={`${thBase} w-60`}>Aksi</th>
-=======
-                  <th className={`${thBase} w-56`}>Aksi</th>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                 </tr>
               </thead>
               <tbody>
                 {users.data.map((u) => {
                   const self = u.user_id.toLowerCase() === user.user_id.toLowerCase();
-<<<<<<< HEAD
                   const off = u.status === 'NONAKTIF';
                   return (
                     <tr key={u.user_id} className={off ? 'bg-primary-softer/70 text-text-muted' : 'transition hover:bg-primary-softer/50'}>
                       <td className={`${tdBase} font-bold ${off ? 'text-text-muted' : 'text-text'}`}>
                         {u.nama_lengkap}
                         {self ? <span className="ml-1.5 text-xs font-bold text-primary">(Anda)</span> : null}
-=======
-                  return (
-                    <tr key={u.user_id}>
-                      <td className={`${tdBase} font-bold`}>
-                        {u.nama_lengkap}
-                        {self ? <span className="ml-1.5 text-xs font-normal text-text-muted">(Anda)</span> : null}
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                       </td>
                       <td className={tdBase}>{u.email}</td>
                       <td className={tdBase}>
@@ -236,11 +199,7 @@ export default function PenggunaPage() {
                         {u.last_login_at ? formatWaktu(u.last_login_at) : 'Belum pernah'}
                       </td>
                       <td className={tdBase}>
-<<<<<<< HEAD
                         <div className="flex flex-nowrap gap-1.5">
-=======
-                        <div className="flex flex-wrap gap-1">
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                           <button type="button" className={buttonGhost} onClick={() => setEditing(u)}>
                             <Icon name="pencil" size={14} />
                             Ubah
@@ -248,11 +207,7 @@ export default function PenggunaPage() {
                           {!self ? (
                             <button
                               type="button"
-<<<<<<< HEAD
                               className={u.status === 'AKTIF' ? buttonGhostDanger : buttonGhost}
-=======
-                              className={`${buttonGhost} ${u.status === 'AKTIF' ? 'text-danger hover:bg-danger-bg' : ''}`}
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                               onClick={() => setToggling(u)}
                             >
                               <Icon name="power" size={14} />
@@ -271,17 +226,10 @@ export default function PenggunaPage() {
         </>
       ) : null}
 
-<<<<<<< HEAD
       <NoteBox icon="shield" className="mt-6">
         Akun tidak dapat dihapus, hanya dapat dinonaktifkan. Akun yang dinonaktifkan tidak dapat digunakan untuk masuk.
         Anda juga tidak dapat mengubah peran atau status akun Anda sendiri.
       </NoteBox>
-=======
-      <p className={`${noteBox} mt-6`}>
-        Akun tidak dapat dihapus, hanya dapat dinonaktifkan. Akun yang dinonaktifkan tidak dapat digunakan untuk masuk.
-        Anda juga tidak dapat mengubah peran atau status akun Anda sendiri.
-      </p>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 
       {editing ? (
         <UserFormModal
@@ -457,11 +405,7 @@ function UserFormModal({ actorPeran, actorId, target, onClose, onSaved }: UserFo
           </select>
         </FormField>
 
-<<<<<<< HEAD
         <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
-=======
-        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
           <button type="button" className={buttonSecondary} onClick={onClose} disabled={saving}>
             Batal
           </button>

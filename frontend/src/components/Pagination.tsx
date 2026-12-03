@@ -6,7 +6,6 @@ interface PaginationProps {
   onChange: (page: number) => void;
 }
 
-<<<<<<< HEAD
 const baseButton =
   'inline-flex h-9 items-center justify-center rounded-lg border text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40';
 const navButton = `${baseButton} gap-1 border-border bg-surface px-3 text-text hover:border-primary/40 hover:bg-primary-softer`;
@@ -26,10 +25,6 @@ function pageList(current: number, last: number): (number | 'gap')[] {
   });
   return result;
 }
-=======
-const navButton =
-  'inline-flex h-9 items-center gap-1 rounded-control border border-border bg-surface px-3 text-sm font-bold text-text transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40';
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 
 export default function Pagination({ meta, onChange }: PaginationProps) {
   if (meta.total === 0) return null;
@@ -46,18 +41,13 @@ export default function Pagination({ meta, onChange }: PaginationProps) {
         dari <span className="font-bold text-text">{meta.total}</span> data
       </p>
       {meta.last_page > 1 ? (
-<<<<<<< HEAD
         <div className="flex flex-wrap items-center justify-center gap-1.5">
-=======
-        <div className="flex items-center gap-2">
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
           <button
             type="button"
             className={navButton}
             onClick={() => onChange(meta.current_page - 1)}
             disabled={meta.current_page <= 1}
           >
-<<<<<<< HEAD
             <Icon name="chevronLeft" size={15} />
             Sebelumnya
           </button>
@@ -82,14 +72,6 @@ export default function Pagination({ meta, onChange }: PaginationProps) {
               </button>
             ),
           )}
-=======
-            <Icon name="chevronLeft" size={16} />
-            Sebelumnya
-          </button>
-          <span className="px-1 tabular">
-            {meta.current_page} / {meta.last_page}
-          </span>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
           <button
             type="button"
             className={navButton}
@@ -97,11 +79,7 @@ export default function Pagination({ meta, onChange }: PaginationProps) {
             disabled={meta.current_page >= meta.last_page}
           >
             Berikutnya
-<<<<<<< HEAD
             <Icon name="chevronRight" size={15} />
-=======
-            <Icon name="chevronRight" size={16} />
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
           </button>
         </div>
       ) : null}
