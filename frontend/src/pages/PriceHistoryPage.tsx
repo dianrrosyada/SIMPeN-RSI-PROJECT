@@ -1,13 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import FormField, { fieldA11y } from '../components/FormField';
+<<<<<<< HEAD
 import Icon from '../components/Icon';
+=======
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import PageHeader from '../components/PageHeader';
 import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { listAllProducts, listPriceHistories } from '../lib/api';
 import { formatRupiah, formatWaktu } from '../lib/format';
+<<<<<<< HEAD
 import { buttonPrimary, chip, filterCard, inputClass, tableBase, tableWrap, tdBase, thBase } from '../lib/styles';
+=======
+import { buttonPrimary, cardBase, inputClass, tableBase, tableWrap, tdBase, thBase } from '../lib/styles';
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import { checkPeriod } from '../lib/validation';
 import type { PriceHistoryQuery } from '../types';
 
@@ -45,7 +52,11 @@ export default function PriceHistoryPage() {
       <form
         onSubmit={apply}
         noValidate
+<<<<<<< HEAD
         className={`${filterCard} md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_auto] xl:items-start`}
+=======
+        className={`${cardBase} mb-7 grid gap-5 px-6 py-6 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_auto] xl:items-start`}
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
       >
         <FormField id="produk" label="Produk">
           <select id="produk" className={inputClass(false)} value={produkId} onChange={(e) => setProdukId(e.target.value)}>
@@ -76,7 +87,11 @@ export default function PriceHistoryPage() {
             onChange={(e) => setAkhir(e.target.value)}
           />
         </FormField>
+<<<<<<< HEAD
         <button type="submit" className={`${buttonPrimary} xl:mt-[1.625rem] xl:w-44`}>
+=======
+        <button type="submit" className={`${buttonPrimary} xl:mt-[1.85rem] xl:w-44`}>
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
           Tampilkan
         </button>
       </form>
@@ -101,6 +116,7 @@ export default function PriceHistoryPage() {
                 </tr>
               </thead>
               <tbody>
+<<<<<<< HEAD
                 {histories.data.map((h) => {
                   // Arah perubahan: turun = hijau, naik = ungu (sesuai mockup).
                   const turun = h.harga_lama !== null && h.harga_baru < h.harga_lama;
@@ -130,6 +146,19 @@ export default function PriceHistoryPage() {
                     </tr>
                   );
                 })}
+=======
+                {histories.data.map((h) => (
+                  <tr key={h.riwayat_id}>
+                    <td className={`${tdBase} whitespace-nowrap`}>{formatWaktu(h.waktu_perubahan)}</td>
+                    <td className={`${tdBase} font-bold`}>{h.nama_produk}</td>
+                    <td className={`${tdBase} tabular text-right text-text-muted`}>
+                      {h.harga_lama === null ? 'Harga awal' : formatRupiah(h.harga_lama)}
+                    </td>
+                    <td className={`${tdBase} tabular text-right font-bold`}>{formatRupiah(h.harga_baru)}</td>
+                    <td className={tdBase}>{h.diubah_oleh}</td>
+                  </tr>
+                ))}
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
               </tbody>
             </table>
           </div>

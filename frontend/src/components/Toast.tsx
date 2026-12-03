@@ -21,8 +21,13 @@ export default function Toast({ toast, onClose }: ToastProps) {
       <div
         role={isError ? 'alert' : 'status'}
         aria-live={isError ? 'assertive' : 'polite'}
+<<<<<<< HEAD
         className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border border-l-4 px-4 py-3 text-sm shadow-dialog ${
           isError ? 'border-danger/30 border-l-danger bg-danger-bg text-danger' : 'border-success/30 border-l-success bg-success-bg text-success'
+=======
+        className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border px-4 py-3 text-sm shadow-dialog ${
+          isError ? 'border-danger/30 bg-danger-bg text-danger' : 'border-success/30 bg-success-bg text-success'
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
         }`}
       >
         <Icon name={isError ? 'alert' : 'check'} className="mt-0.5 shrink-0" />

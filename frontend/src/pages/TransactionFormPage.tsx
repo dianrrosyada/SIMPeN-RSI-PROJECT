@@ -1,7 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import FormField, { fieldA11y } from '../components/FormField';
 import Icon, { Spinner } from '../components/Icon';
+<<<<<<< HEAD
 import NoteBox from '../components/NoteBox';
+=======
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import PageHeader from '../components/PageHeader';
 import { ErrorState, LoadingState } from '../components/StatePanel';
 import { useToast } from '../context/toastContext';
@@ -19,7 +22,11 @@ import {
 import { getErrorMessage, getFieldErrors } from '../lib/errors';
 import { formatRupiah, todayIso } from '../lib/format';
 import { navigate } from '../lib/router';
+<<<<<<< HEAD
 import { buttonPrimary, buttonSecondary, cardBase, inputClass, thBase } from '../lib/styles';
+=======
+import { buttonPrimary, buttonSecondary, cardBase, inputClass, noteBox, thBase } from '../lib/styles';
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import { checkPositive, checkText, required, toNumber, type FormErrors } from '../lib/validation';
 import type { Kedudukan, Product, Sale, Supply } from '../types';
 
@@ -377,7 +384,11 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
           ) : products.isLoading ? (
             <LoadingState label="Memuat daftar produk…" />
           ) : (
+<<<<<<< HEAD
             <div className="relative overflow-x-auto rounded-xl border border-border">
+=======
+            <div className="relative overflow-x-auto rounded-control border border-border">
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
               <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                 <thead>
                   <tr>
@@ -403,7 +414,11 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
                       row.original_produk_id?.toLowerCase() === row.produk_id.toLowerCase();
                     return (
                       <tr key={row.key} className="align-top">
+<<<<<<< HEAD
                         <td className="border-t border-line px-4 py-3">
+=======
+                        <td className="border-t border-border px-3 py-2.5">
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                           <select
                             {...fieldA11y(`items.${i}.produk_id`, produkErr)}
                             aria-label={`Produk baris ${i + 1}`}
@@ -424,11 +439,19 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
                             </p>
                           ) : null}
                         </td>
+<<<<<<< HEAD
                         <td className="border-t border-line px-4 py-3">
                           <input
                             {...fieldA11y(`items.${i}.jumlah`, jumlahErr)}
                             aria-label={`Jumlah baris ${i + 1}`}
                             className={`${inputClass(Boolean(jumlahErr))} font-bold tabular`}
+=======
+                        <td className="border-t border-border px-3 py-2.5">
+                          <input
+                            {...fieldA11y(`items.${i}.jumlah`, jumlahErr)}
+                            aria-label={`Jumlah baris ${i + 1}`}
+                            className={`${inputClass(Boolean(jumlahErr))} tabular`}
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                             inputMode="numeric"
                             value={row.jumlah}
                             onChange={(e) => updateRow(row.key, { jumlah: e.target.value })}
@@ -439,6 +462,7 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
                             </p>
                           ) : null}
                         </td>
+<<<<<<< HEAD
                         <td className="border-t border-line px-4 py-3">
                           {kind === 'penjualan' ? (
                             <div className="flex h-11 flex-col justify-center">
@@ -449,17 +473,32 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
                                   harga saat dicatat
                                 </span>
                               ) : null}
+=======
+                        <td className="border-t border-border px-3 py-2.5">
+                          {kind === 'penjualan' ? (
+                            <div className="flex h-11 flex-col justify-center">
+                              <span className="tabular">{harga === null ? 'Rp 0' : formatRupiah(harga)}</span>
+                              {snapshot ? <span className="text-xs text-text-muted">harga saat dicatat</span> : null}
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                             </div>
                           ) : (
                             <>
                               <div className="relative">
+<<<<<<< HEAD
                                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-bold text-text-muted">
+=======
+                                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-text-muted">
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                                   Rp
                                 </span>
                                 <input
                                   {...fieldA11y(`items.${i}.harga_beli_satuan`, hargaErr)}
                                   aria-label={`Harga beli baris ${i + 1}`}
+<<<<<<< HEAD
                                   className={`${inputClass(Boolean(hargaErr))} pl-9 font-bold tabular`}
+=======
+                                  className={`${inputClass(Boolean(hargaErr))} pl-9 tabular`}
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                                   inputMode="decimal"
                                   value={row.harga_beli}
                                   onChange={(e) => updateRow(row.key, { harga_beli: e.target.value })}
@@ -473,20 +512,36 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
                             </>
                           )}
                         </td>
+<<<<<<< HEAD
                         <td className="border-t border-line px-4 py-3 text-right">
                           <span className="flex h-11 items-center justify-end font-black tabular">
                             {sub === null ? 'Rp 0' : formatRupiah(sub)}
                           </span>
                         </td>
                         <td className="border-t border-line px-3 py-3">
+=======
+                        <td className="border-t border-border px-3 py-2.5 text-right">
+                          <span className="flex h-11 items-center justify-end tabular">
+                            {sub === null ? 'Rp 0' : formatRupiah(sub)}
+                          </span>
+                        </td>
+                        <td className="border-t border-border px-2 py-2.5">
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                           <button
                             type="button"
                             onClick={() => removeRow(row.key)}
                             disabled={rows.length === 1}
+<<<<<<< HEAD
                             className="mt-1 flex h-9 w-9 items-center justify-center rounded-lg border border-danger/25 bg-danger-bg/50 text-danger transition hover:border-danger/50 hover:bg-danger-bg disabled:pointer-events-none disabled:opacity-30"
                             aria-label={`Hapus baris ${i + 1}`}
                           >
                             <Icon name="trash" size={16} />
+=======
+                            className="flex h-11 w-9 items-center justify-center rounded-control text-text-muted transition hover:bg-danger-bg hover:text-danger disabled:pointer-events-none disabled:opacity-30"
+                            aria-label={`Hapus baris ${i + 1}`}
+                          >
+                            <Icon name="trash" size={17} />
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                           </button>
                         </td>
                       </tr>
@@ -498,21 +553,34 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
           )}
           {errors.items ? <p className="mt-2 text-xs font-bold text-danger">{errors.items}</p> : null}
 
+<<<<<<< HEAD
           <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+=======
+          <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
             <button type="button" className={`${buttonSecondary} sm:min-w-48`} onClick={() => setRows((r) => [...r, newRow()])}>
               <Icon name="plus" size={16} />
               Tambah baris
             </button>
+<<<<<<< HEAD
             <p className="flex items-center justify-between gap-5 rounded-xl border border-primary/15 bg-primary-soft/80 px-6 py-3.5 sm:min-w-[19rem]">
               <span className="text-sm font-bold text-text-muted">Total:</span>
               <span className="text-2xl font-black text-primary-dark tabular sm:text-[1.65rem]">
                 {total > 0 ? formatRupiah(total) : 'Rp 0'}
               </span>
+=======
+            <p className="text-xl font-black text-text sm:text-2xl">
+              Total: <span className="tabular">{total > 0 ? formatRupiah(total) : 'Rp 0'}</span>
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
             </p>
           </div>
         </div>
 
+<<<<<<< HEAD
         <NoteBox className="mt-6">{text.validasi}</NoteBox>
+=======
+        <p className={`${noteBox} mt-6`}>{text.validasi}</p>
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button type="submit" className={`${buttonPrimary} sm:min-w-60`} disabled={saving || products.isLoading}>

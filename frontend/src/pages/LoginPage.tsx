@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import FormField, { fieldA11y } from '../components/FormField';
+<<<<<<< HEAD
 import { BrandMark } from '../components/AppLayout';
 import Icon, { Spinner } from '../components/Icon';
+=======
+import { Spinner } from '../components/Icon';
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import { useAuth } from '../context/authContext';
 import { ApiError } from '../lib/api';
 import { getErrorMessage } from '../lib/errors';
@@ -19,7 +23,10 @@ export default function LoginPage() {
   const [errors, setErrors] = useState<FormErrors<Field>>({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+<<<<<<< HEAD
   const [showPassword, setShowPassword] = useState(false);
+=======
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -50,6 +57,7 @@ export default function LoginPage() {
   };
 
   return (
+<<<<<<< HEAD
     <div className="grid min-h-screen bg-page lg:grid-cols-[52fr_48fr]">
       <section className="relative flex flex-col justify-center overflow-hidden bg-sidebar bg-login-gradient px-8 py-14 sm:px-14 lg:px-20">
         {/* Hiasan lingkaran tipis seperti di mockup */}
@@ -84,10 +92,27 @@ export default function LoginPage() {
           {formError ? (
             <div role="alert" className="mt-6 flex items-start gap-2.5 rounded-control border border-danger/30 bg-danger-bg px-4 py-3 text-sm font-bold text-danger">
               <Icon name="alert" size={17} className="mt-0.5 shrink-0" />
+=======
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[1fr_1fr]">
+      <section className="flex flex-col justify-center bg-sidebar px-8 py-12 sm:px-14 lg:px-24">
+        <h1 className="font-heading text-5xl font-bold text-white sm:text-6xl">SIMPeN</h1>
+        <p className="mt-4 text-lg text-sidebar-text sm:text-2xl">Sistem Informasi Manajemen Penjualan</p>
+        <p className="mt-2 text-sm text-sidebar-text/70">CV. Barokah Media Globalindo</p>
+      </section>
+
+      <section className="flex items-center justify-center px-6 py-12 sm:px-12">
+        <form onSubmit={handleSubmit} noValidate className="w-full max-w-[38rem]">
+          <h2 className="font-heading text-4xl font-bold text-text">Masuk</h2>
+          <p className="mt-3 text-text-muted">Silakan masuk menggunakan akun Anda</p>
+
+          {formError ? (
+            <div role="alert" className="mt-6 rounded-control border border-danger/30 bg-danger-bg px-4 py-3 text-sm font-bold text-danger">
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
               {formError}
             </div>
           ) : null}
 
+<<<<<<< HEAD
           <div className="mt-7 space-y-5">
             <FormField id="email" label="Email" error={errors.email}>
               <div className="relative">
@@ -142,6 +167,38 @@ export default function LoginPage() {
             {submitting ? <Spinner size={18} /> : null}
             {submitting ? 'Memeriksa…' : 'Masuk'}
             {submitting ? null : <Icon name="arrowRight" size={17} />}
+=======
+          <div className="mt-8 space-y-6">
+            <FormField id="email" label="Email" error={errors.email}>
+              <input
+                {...fieldA11y('email', errors.email)}
+                className={inputClass(Boolean(errors.email))}
+                type="email"
+                placeholder="nama@contoh.com"
+                autoComplete="email"
+                maxLength={100}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+              />
+            </FormField>
+            <FormField id="password" label="Kata sandi" error={errors.password}>
+              <input
+                {...fieldA11y('password', errors.password)}
+                type="password"
+                className={inputClass(Boolean(errors.password))}
+                placeholder="Masukkan kata sandi"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </FormField>
+          </div>
+
+          <button type="submit" className={`${buttonPrimary} mt-9 h-12 w-full text-base`} disabled={submitting}>
+            {submitting ? <Spinner size={18} /> : null}
+            {submitting ? 'Memeriksa…' : 'Masuk'}
+>>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
           </button>
         </form>
       </section>
