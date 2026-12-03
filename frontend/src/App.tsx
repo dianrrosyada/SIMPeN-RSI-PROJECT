@@ -1,0 +1,120 @@
+import AppLayout from './components/AppLayout';
+import Redirect, { FullScreenLoader } from './components/Redirect';
+import AuthProvider from './context/AuthProvider';
+import ToastProvider from './context/ToastProvider';
+import { useAuth } from './context/authContext';
+import { canManageData, canManageUsers } from './lib/permissions';
+import { matchRoute, useLocation, type Route } from './lib/router';
+import AkunPage from './pages/AkunPage';
+import BerandaPage from './pages/BerandaPage';
+import LoginPage from './pages/LoginPage';
+import NotFoundPage from './pages/NotFoundPage';
+import PenggunaPage from './pages/PenggunaPage';
+import PriceHistoryPage from './pages/PriceHistoryPage';
+import ProductFormPage from './pages/ProductFormPage';
+import ProductListPage from './pages/ProductListPage';
+import RekapPage from './pages/RekapPage';
+import RiwayatPage from './pages/RiwayatPage';
+import TransactionFormPage from './pages/TransactionFormPage';
+import type { AuthUser } from './types';
+
+const FORBIDDEN = 'Anda tidak memiliki izin untuk mengakses ini.';
+
+/** Rute yang hanya untuk peran pengelola data (SUPERADMIN, ADMIN). FSD 3.3: User dikembalikan ke Beranda. */
+const managerOnly: Route['name'][] = [
+  'produk-tambah',
+  'produk-ubah',
+  'transaksi-tambah',
+  'transaksi-koreksi',
+  'supply-tambah',
+  'supply-koreksi',
+];
+
+function renderPage(route: Route, search: string) {
+  switch (route.name) {
+    case 'beranda':
+      return <BerandaPage />;
+    case 'produk':
+      return <ProductListPage />;
+    case 'produk-tambah':
+      return <ProductFormPage />;
+    case 'produk-ubah':
+      return <ProductFormPage productId={route.id} />;
+    case 'riwayat-harga':
+      return <PriceHistoryPage />;
+    case 'transaksi':
+      return <RiwayatPage kind="penjualan" search={search} />;
+    case 'transaksi-detail':
+      return <RiwayatPage kind="penjualan" detailId={route.id} search={search} />;
+    case 'transaksi-tambah':
+      return <TransactionFormPage kind="penjualan" />;
+    case 'transaksi-koreksi':
+      return <TransactionFormPage kind="penjualan" editId={route.id} />;
+    case 'supply':
+      return <RiwayatPage kind="supply" search={search} />;
+    case 'supply-detail':
+      return <RiwayatPage kind="supply" detailId={route.id} search={search} />;
+    case 'supply-tambah':
+      return <TransactionFormPage kind="supply" />;
+    case 'supply-koreksi':
+      return <TransactionFormPage kind="supply" editId={route.id} />;
+    case 'laporan-penjualan':
+      return <RekapPage kind="penjualan" search={search} />;
+    case 'laporan-supply':
+      return <RekapPage kind="supply" search={search} />;
+    case 'akun':
+      return <AkunPage />;
+    case 'pengguna':
+      return <PenggunaPage />;
+    default:
+      return <NotFoundPage />;
+  }
+}
+
+function isAllowed(route: Route, user: AuthUser): boolean {
+  if (managerOnly.includes(route.name)) return canManageData(user);
+  if (route.name === 'pengguna') return canManageUsers(user);
+  return true;
+}
+
+function Routes() {
+  const { status, user } = useAuth();
+  const location = useLocation();
+  const route = matchRoute(location.pathname);
+
+  if (status === 'checking') return <FullScreenLoader label="Memuat…" />;
+
+  if (status === 'guest' || !user) {
+    if (route.name === 'login') return <LoginPage key={location.key} />;
+    const next = route.name === 'root' ? '' : `?next=${encodeURIComponent(location.pathname + location.search)}`;
+    return <Redirect to={`/login${next}`} />;
+  }
+
+  if (route.name === 'login' || route.name === 'root') return <Redirect to="/beranda" />;
+  if (!isAllowed(route, user)) return <Redirect to="/beranda" message={FORBIDDEN} />;
+
+  // key: setiap perpindahan halaman memulai halaman dari keadaan awal. Pengecualian:
+  // riwayat + panel detail memakai key jenis + filter, supaya membuka detail tidak memuat ulang tabel.
+  const pageKey =
+    route.name === 'transaksi' || route.name === 'transaksi-detail'
+      ? `riwayat-penjualan${location.search}`
+      : route.name === 'supply' || route.name === 'supply-detail'
+        ? `riwayat-supply${location.search}`
+        : String(location.key);
+
+  return (
+    <AppLayout route={route}>
+      <div key={pageKey}>{renderPage(route, location.search)}</div>
+    </AppLayout>
+  );
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AuthProvider>
+        <Routes />
+      </AuthProvider>
+    </ToastProvider>
+  );
+}

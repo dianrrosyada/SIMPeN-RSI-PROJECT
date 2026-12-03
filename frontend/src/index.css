@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Palet ungu: satu ungu tua (#39007C) dan satu ungu muda (#D7BBEC) dari palet pilihan; turunan lain hanya campuran keduanya dengan putih/gelap. */
+@theme {
+  --color-primary: #39007c;
+  --color-primary-hover: #2c0062;
+  --color-primary-dark: #1e0057;
+  --color-sidebar: #2a005d;
+  --color-sidebar-text: #ecdff5;
+  --color-page: #f8f3fc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #efe4f8;
+  --color-text: #24123d;
+  --color-text-muted: #66587a;
+  --color-border: #d7bbec;
+  --color-input: #9a7ab8;
+  --color-success: #2f7d55;
+  --color-success-bg: #e3f3ea;
+  --color-danger: #b3362f;
+  --color-danger-bg: #fbe7e5;
+  --color-warning: #8a5a12;
+  --color-warning-bg: #fbf0d9;
+
+  --font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Lora", ui-serif, Georgia, serif;
+
+  --radius-control: 0.5rem;
+  --radius-card: 0.875rem;
+  --radius-dialog: 1rem;
+
+  --shadow-card: 0 1px 2px rgb(42 0 93 / 0.05);
+  --shadow-dialog: 0 16px 40px rgb(42 0 93 / 0.25);
+}
+
+@layer base {
+  body {
+    @apply bg-page text-text font-sans antialiased;
+  }
+
+  /* Angka rupiah rata kanan & lebar digit sama di tabel. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
