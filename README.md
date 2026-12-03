@@ -107,9 +107,3 @@ User yang membuka URL form langsung (mis. `/transaksi/tambah`) dikembalikan ke B
 | SCR-14 Kelola Akun | `/akun` | `pages/AkunPage.tsx` |
 | Kelola Pengguna (tambahan) | `/pengguna` | `pages/PenggunaPage.tsx` |
 
-## Perbedaan dengan FSD/TSD
-
-- 3 peran (lihat di atas), endpoint tambahan `/users`, serta `audit_log.action_type` +3 nilai untuk pengelolaan akun.
-- SCR-14 punya kolom **Kata sandi lama** saat mengganti kata sandi. Backend memeriksanya supaya sesi yang tertinggal di komputer lain tidak bisa mengganti sandi.
-- Kategori produk berupa isian dengan daftar pilihan, sehingga kategori baru tetap bisa diketik.
-- Riwayat dan rekap memakai pencarian `q` (No. **atau** nama pihak), dan laporan menyertakan `rincian` per transaksi untuk tabel rekap di mockup.
