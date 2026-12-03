@@ -88,7 +88,5 @@ Login memakai **email** dan kata sandi.
 | Kelola Pengguna | semua akun | hanya akun User | ❌ |
 | Mengubah peran akun lain | ✅ | ❌ | ❌ |
 
-Peran TSD **ADMIN** dipetakan ke Superadmin dan Admin, sedangkan **PEMILIK** dipetakan ke User.
-Frontend menyembunyikan menu dan tombol sesuai peran, sementara backend tetap menolak dengan 403.
-User yang membuka URL form langsung (mis. `/transaksi/tambah`) dikembalikan ke Beranda.
+
 
