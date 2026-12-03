@@ -1,9 +1,5 @@
 import { useState, type FormEvent } from 'react';
-<<<<<<< HEAD
 import { CategoryBadge, StatusBadge } from '../components/Badge';
-=======
-import { StatusBadge } from '../components/Badge';
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import FormField from '../components/FormField';
 import Icon from '../components/Icon';
 import Link from '../components/Link';
@@ -20,11 +16,7 @@ import {
   buttonGhost,
   buttonPrimary,
   buttonSecondary,
-<<<<<<< HEAD
   filterCard,
-=======
-  cardBase,
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
   inputClass,
   tableBase,
   tableWrap,
@@ -91,7 +83,6 @@ export default function ProductListPage() {
         }
       />
 
-<<<<<<< HEAD
       <form onSubmit={submitNow} className={`${filterCard} md:grid-cols-[1.4fr_1fr_auto] md:items-end`}>
         <FormField id="q" label="Kata kunci">
           <div className="relative">
@@ -110,19 +101,6 @@ export default function ProductListPage() {
               onChange={(e) => changeQ(e.target.value)}
             />
           </div>
-=======
-      <form onSubmit={submitNow} className={`${cardBase} mb-7 grid gap-5 px-6 py-6 md:grid-cols-[1.4fr_1fr_auto] md:items-end`}>
-        <FormField id="q" label="Kata kunci">
-          <input
-            id="q"
-            className={inputClass(false)}
-            placeholder="Ketik nama produk…"
-            maxLength={100}
-            autoComplete="off"
-            value={q}
-            onChange={(e) => changeQ(e.target.value)}
-          />
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
         </FormField>
         <FormField id="kategori" label="Kategori">
           <select id="kategori" className={inputClass(false)} value={kategori} onChange={(e) => changeKategori(e.target.value)}>
@@ -161,7 +139,6 @@ export default function ProductListPage() {
               </thead>
               <tbody>
                 {products.data.map((p) => (
-<<<<<<< HEAD
                   <tr
                     key={p.produk_id}
                     className={p.status === 'NONAKTIF' ? 'bg-primary-softer/70 text-text-muted' : 'transition hover:bg-primary-softer/50'}
@@ -176,13 +153,6 @@ export default function ProductListPage() {
                     <td className={`${tdBase} tabular text-right font-bold ${p.status === 'NONAKTIF' ? '' : 'text-text'}`}>
                       {formatRupiah(p.harga_jual)}
                     </td>
-=======
-                  <tr key={p.produk_id} className={p.status === 'NONAKTIF' ? 'text-text-muted' : undefined}>
-                    <td className={`${tdBase} font-bold text-text`}>{p.nama_produk}</td>
-                    <td className={tdBase}>{p.kategori}</td>
-                    <td className={tdBase}>{p.satuan}</td>
-                    <td className={`${tdBase} tabular text-right`}>{formatRupiah(p.harga_jual)}</td>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                     <td className={tdBase}>
                       <StatusBadge status={p.status} />
                     </td>
