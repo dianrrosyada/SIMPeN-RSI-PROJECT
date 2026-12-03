@@ -73,9 +73,7 @@ Login memakai **email** dan kata sandi.
 |---|---|---|
 | `superadmin@simpen.test` | `Superadmin123` | Superadmin |
 | `admin@simpen.test` | `Admin123` | Admin |
-| `dewi.admin@simpen.test` | `Admin2026` | Admin |
 | `pemilik@simpen.test` | `Pemilik123` | User |
-| `agus@simpen.test` | `Nonaktif123` | Admin (nonaktif, tidak bisa login) |
 
 ## Hak akses
 
