@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import FormField, { fieldA11y } from '../components/FormField';
+import FormField from '../components/FormField';
+import { fieldA11y } from '../lib/fieldA11y';
 import Icon from '../components/Icon';
 import PageHeader from '../components/PageHeader';
 import Pagination from '../components/Pagination';
@@ -40,7 +41,7 @@ export default function PriceHistoryPage() {
 
   return (
     <>
-      <PageHeader title="Histori Harga" subtitle="Daftar perubahan harga produk, diurutkan dari yang terbaru" />
+      <PageHeader title="Histori Harga" subtitle="Perubahan harga masuk dan harga jual (termasuk operasional, untung, PPN), terbaru di atas" />
 
       <form
         onSubmit={apply}
@@ -95,8 +96,9 @@ export default function PriceHistoryPage() {
                 <tr>
                   <th className={thBase}>Waktu</th>
                   <th className={thBase}>Produk</th>
-                  <th className={`${thBase} text-right`}>Harga lama</th>
-                  <th className={`${thBase} text-right`}>Harga baru</th>
+                  <th className={`${thBase} text-right`}>Harga masuk</th>
+                  <th className={`${thBase} text-right`}>Harga jual lama</th>
+                  <th className={`${thBase} text-right`}>Harga jual baru</th>
                   <th className={thBase}>Pengguna</th>
                 </tr>
               </thead>
@@ -109,6 +111,20 @@ export default function PriceHistoryPage() {
                     <tr key={h.riwayat_id} className="transition hover:bg-primary-softer/50">
                       <td className={`${tdBase} whitespace-nowrap text-text-muted`}>{formatWaktu(h.waktu_perubahan)}</td>
                       <td className={`${tdBase} font-bold`}>{h.nama_produk}</td>
+                      <td className={`${tdBase} tabular text-right whitespace-nowrap`}>
+                        {h.harga_modal_baru === null ? (
+                          '-'
+                        ) : h.harga_modal_lama !== null && h.harga_modal_lama !== h.harga_modal_baru ? (
+                          <>
+                            <span className="text-text-muted line-through decoration-text-muted/60">
+                              {formatRupiah(h.harga_modal_lama)}
+                            </span>{' '}
+                            {formatRupiah(h.harga_modal_baru)}
+                          </>
+                        ) : (
+                          formatRupiah(h.harga_modal_baru)
+                        )}
+                      </td>
                       <td className={`${tdBase} tabular text-right text-text-muted`}>
                         {h.harga_lama === null ? (
                           <span className={chip}>Harga awal</span>

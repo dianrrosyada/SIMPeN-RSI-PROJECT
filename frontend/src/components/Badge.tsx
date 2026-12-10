@@ -20,7 +20,7 @@ export function StatusBadge({ status }: { status: StatusAktif }) {
 const roleTone: Record<Peran, string> = {
   SUPERADMIN: 'border-primary-dark bg-primary-dark text-white',
   ADMIN: 'border-primary/20 bg-primary-soft text-primary-dark',
-  USER: 'border-input bg-surface text-text-muted',
+  KASIR: 'border-input bg-surface text-text-muted',
 };
 
 export function RoleBadge({ peran }: { peran: Peran }) {

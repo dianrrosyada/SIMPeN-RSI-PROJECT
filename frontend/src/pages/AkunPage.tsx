@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { RoleBadge } from '../components/Badge';
-import FormField, { fieldA11y } from '../components/FormField';
+import FormField from '../components/FormField';
+import { fieldA11y } from '../lib/fieldA11y';
 import { Spinner } from '../components/Icon';
 import NoteBox from '../components/NoteBox';
 import PageHeader from '../components/PageHeader';

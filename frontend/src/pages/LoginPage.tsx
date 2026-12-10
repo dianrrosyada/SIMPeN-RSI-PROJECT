@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import FormField, { fieldA11y } from '../components/FormField';
+import FormField from '../components/FormField';
+import { fieldA11y } from '../lib/fieldA11y';
 import { BrandMark } from '../components/AppLayout';
 import Icon, { Spinner } from '../components/Icon';
 import { useAuth } from '../context/authContext';

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { RoleBadge, StatusBadge } from '../components/Badge';
 import ConfirmDialog from '../components/ConfirmDialog';
-import FormField, { fieldA11y } from '../components/FormField';
+import FormField from '../components/FormField';
+import { fieldA11y } from '../lib/fieldA11y';
 import Icon, { Spinner } from '../components/Icon';
 import Modal from '../components/Modal';
 import NoteBox from '../components/NoteBox';
@@ -33,7 +34,7 @@ import type { Peran, StatusAktif, User, UserQuery } from '../types';
 
 /**
  * Kelola Pengguna (tambahan di luar FSD karena ada 3 peran).
- * SUPERADMIN mengelola semua akun; ADMIN hanya akun USER. Tidak ada hapus akun:
+ * SUPERADMIN mengelola semua akun; ADMIN hanya akun KASIR. Tidak ada hapus akun:
  * akun dinonaktifkan. Akun sendiri tidak bisa diubah peran/statusnya (ERR-BIZ-02).
  */
 export default function PenggunaPage() {
@@ -283,7 +284,7 @@ function UserFormModal({ actorPeran, actorId, target, onClose, onSaved }: UserFo
   const [nama, setNama] = useState(target?.nama_lengkap ?? '');
   const [email, setEmail] = useState(target?.email ?? '');
   const [password, setPassword] = useState('');
-  const [peran, setPeran] = useState<Peran>(target?.peran ?? 'USER');
+  const [peran, setPeran] = useState<Peran>(target?.peran ?? 'KASIR');
   const [errors, setErrors] = useState<FormErrors<Field>>({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);

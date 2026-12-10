@@ -11,7 +11,7 @@ import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
 import { listCategories, listProducts } from '../lib/api';
 import { formatRupiah } from '../lib/format';
-import { canManageData } from '../lib/permissions';
+import { canManageProducts } from '../lib/permissions';
 import {
   buttonGhost,
   buttonPrimary,
@@ -28,7 +28,7 @@ import type { ProductQuery } from '../types';
 /** SCR-03 Daftar Produk (FSD-2.5, 2.6). Tanpa tombol hapus. */
 export default function ProductListPage() {
   const { user } = useAuth();
-  const canManage = canManageData(user);
+  const canManage = canManageProducts(user);
 
   const [q, setQ] = useState('');
   const [kategori, setKategori] = useState('');
@@ -72,7 +72,7 @@ export default function ProductListPage() {
     <>
       <PageHeader
         title="Daftar Produk"
-        subtitle="Cari produk berdasarkan nama atau kategori"
+        subtitle="Harga jual = harga masuk + operasional 5% + untung 10%, lalu ditambah PPN 11%"
         actions={
           canManage ? (
             <Link to="/produk/tambah" className={buttonPrimary}>
@@ -132,7 +132,13 @@ export default function ProductListPage() {
                   <th className={thBase}>Nama</th>
                   <th className={thBase}>Kategori</th>
                   <th className={thBase}>Satuan</th>
-                  <th className={`${thBase} text-right`}>Harga jual</th>
+                  <th className={`${thBase} text-right`}>Harga masuk</th>
+                  <th className={`${thBase} text-right`}>
+                    Harga jual
+                    <span className="block text-[0.7rem] font-semibold normal-case tracking-normal text-text-muted">
+                      + operasional, untung, PPN
+                    </span>
+                  </th>
                   <th className={thBase}>Status</th>
                   {canManage ? <th className={`${thBase} w-24`}>Aksi</th> : null}
                 </tr>
@@ -150,7 +156,17 @@ export default function ProductListPage() {
                       <CategoryBadge label={p.kategori} />
                     </td>
                     <td className={tdBase}>{p.satuan}</td>
-                    <td className={`${tdBase} tabular text-right font-bold ${p.status === 'NONAKTIF' ? '' : 'text-text'}`}>
+                    <td className={`${tdBase} tabular text-right`}>
+                      {p.harga_modal === null ? '-' : formatRupiah(p.harga_modal)}
+                    </td>
+                    <td
+                      className={`${tdBase} tabular text-right font-bold ${p.status === 'NONAKTIF' ? '' : 'text-text'}`}
+                      title={
+                        p.rincian_harga
+                          ? `Harga masuk ${formatRupiah(p.rincian_harga.harga_modal)} + operasional ${formatRupiah(p.rincian_harga.biaya_operasional)} + untung ${formatRupiah(p.rincian_harga.untung)} + PPN ${formatRupiah(p.rincian_harga.ppn)}`
+                          : undefined
+                      }
+                    >
                       {formatRupiah(p.harga_jual)}
                     </td>
                     <td className={tdBase}>

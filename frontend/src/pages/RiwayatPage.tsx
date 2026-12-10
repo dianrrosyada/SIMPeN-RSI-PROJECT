@@ -8,9 +8,22 @@ import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel';
 import { useAuth } from '../context/authContext';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
-import { getSale, getSupply, listSales, listSupplies, toQueryString, type ApiResponse } from '../lib/api';
+import {
+  getSale,
+  getSupply,
+  listSales,
+  listSupplies,
+  NOTA_ACCEPT,
+  NOTA_MAX_BYTES,
+  openNota,
+  toQueryString,
+  uploadNota,
+  type ApiResponse,
+} from '../lib/api';
+import { getErrorMessage } from '../lib/errors';
+import { useToast } from '../context/toastContext';
 import { formatRupiah, formatTanggal, formatWaktu, kedudukanLabel } from '../lib/format';
-import { canManageData } from '../lib/permissions';
+import { canRecordTransactions } from '../lib/permissions';
 import { navigate } from '../lib/router';
 import {
   buttonGhost,
@@ -274,7 +287,7 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
           ) : null}
         </h2>
         <div className="flex items-center gap-2.5">
-          {record && canManageData(user) ? (
+          {record && canRecordTransactions(user) ? (
             <Link to={`${base[kind]}/${id}/koreksi`} className={`${buttonPrimary} h-10 px-4`}>
               <Icon name="pencil" size={15} />
               Koreksi
@@ -368,8 +381,106 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
             </table>
           </div>
 
+          <NotaSection kind={kind} id={id} tipe={record.nota_tipe} onUploaded={detail.reload} />
         </>
       )}
     </section>
+  );
+}
+
+const notaLabel: Record<string, string> = {
+  'application/pdf': 'PDF',
+  'image/jpeg': 'gambar JPG',
+  'image/png': 'gambar PNG',
+};
+
+/** Lihat nota, atau unggah bila belum ada (JPG, PNG, PDF, maks. 2 MB). Nota yang sudah ada tidak bisa diganti. */
+function NotaSection({
+  kind,
+  id,
+  tipe,
+  onUploaded,
+}: {
+  kind: Kind;
+  id: string;
+  tipe: string | null;
+  onUploaded: () => void;
+}) {
+  const { show } = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const jenis = kind === 'penjualan' ? 'sales' : 'supplies';
+
+  const lihat = async () => {
+    try {
+      await openNota(jenis, id);
+    } catch (error) {
+      show({ type: 'error', message: getErrorMessage(error) });
+    }
+  };
+
+  const unggah = async (file: File | undefined) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) {
+      show({ type: 'error', message: 'File nota harus berupa JPG, PNG, atau PDF.' });
+      return;
+    }
+    if (file.size > NOTA_MAX_BYTES) {
+      show({ type: 'error', message: 'Ukuran file nota maksimal 2 MB.' });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await uploadNota(jenis, id, file);
+      show({ type: 'success', message: res.message || 'Nota berhasil diunggah.' });
+      onUploaded();
+    } catch (error) {
+      show({ type: 'error', message: getErrorMessage(error) });
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  };
+
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3.5">
+      <div className="text-sm">
+        <p className="font-bold text-text">Nota</p>
+        <p className="text-text-muted">
+          {tipe
+            ? `Sudah diunggah (${notaLabel[tipe] ?? 'file'}). Nota tidak dapat diganti.`
+            : 'Belum ada nota. JPG, PNG, atau PDF, maks. 2 MB. Setelah diunggah tidak dapat diganti.'}
+        </p>
+      </div>
+      <div className="flex gap-2">
+        {tipe ? (
+          <button type="button" className={`${buttonSecondary} h-10 px-4`} onClick={lihat}>
+            <Icon name="eye" size={15} />
+            Lihat nota
+          </button>
+        ) : null}
+        {tipe ? null : (
+          <>
+            <button
+              type="button"
+              className={`${buttonPrimary} h-10 px-4`}
+              onClick={() => inputRef.current?.click()}
+              disabled={busy}
+            >
+              <Icon name="plus" size={15} />
+              {busy ? 'Mengunggah…' : 'Upload nota'}
+            </button>
+            <input
+              ref={inputRef}
+              type="file"
+              accept={NOTA_ACCEPT}
+              className="sr-only"
+              aria-label="Pilih file nota"
+              onChange={(e) => unggah(e.target.files?.[0])}
+            />
+          </>
+        )}
+      </div>
+    </div>
   );
 }

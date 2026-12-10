@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import FormField, { fieldA11y } from '../components/FormField';
+import FormField from '../components/FormField';
+import { fieldA11y } from '../lib/fieldA11y';
 import Icon from '../components/Icon';
 import Link from '../components/Link';
 import PageHeader from '../components/PageHeader';
@@ -100,6 +101,9 @@ export default function RekapPage({ kind, search }: { kind: Kind; search: string
 
   const label = kind === 'penjualan' ? 'transaksi' : 'supply';
 
+  // Penjualan memakai harga jual (sudah termasuk PPN); supply memakai harga beli (belum PPN).
+  const keteranganPpn = kind === 'penjualan' ? 'Sudah termasuk PPN 11%' : 'Harga beli, belum termasuk PPN';
+
   return (
     <>
       <PageHeader title="Rekap Penjualan / Supply" subtitle="Pilih jenis dan periode untuk melihat ringkasan" />
@@ -154,6 +158,7 @@ export default function RekapPage({ kind, search }: { kind: Kind; search: string
               />
               <p className="relative text-sm font-bold text-white/85">Total keseluruhan</p>
               <p className="relative mt-3 text-3xl font-black tabular sm:text-4xl">{formatRupiah(report.data.total)}</p>
+              <p className="relative mt-1 text-xs text-white/80 italic">{keteranganPpn}</p>
               <p className="relative mt-2 text-sm text-white/85">
                 {formatTanggal(period.tanggal_awal)} – {formatTanggal(period.tanggal_akhir)}
               </p>
@@ -175,7 +180,12 @@ export default function RekapPage({ kind, search }: { kind: Kind; search: string
                     <th className={thBase}>Tanggal</th>
                     <th className={thBase}>No.</th>
                     <th className={thBase}>{kind === 'penjualan' ? 'Konsumen' : 'Supplier'}</th>
-                    <th className={`${thBase} text-right`}>Total</th>
+                    <th className={`${thBase} text-right`}>
+                      Total
+                      <span className="block text-[0.7rem] font-semibold tracking-normal normal-case text-text-muted">
+                        {keteranganPpn}
+                      </span>
+                    </th>
                     <th className={`${thBase} w-28`}>Detail</th>
                   </tr>
                 </thead>
@@ -199,6 +209,7 @@ export default function RekapPage({ kind, search }: { kind: Kind; search: string
                   <tr>
                     <td colSpan={3} className={`${tfootCell} text-right font-black`}>
                       Total periode
+                      <span className="block text-xs font-normal text-text-muted">{keteranganPpn}</span>
                     </td>
                     <td className={`${tfootCell} text-right font-black text-primary-dark tabular`}>
                       {formatRupiah(report.data.total)}

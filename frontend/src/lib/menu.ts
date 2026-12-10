@@ -1,6 +1,13 @@
 import type { IconName } from '../components/Icon';
 import type { AuthUser } from '../types';
-import { canManageData, canManageUsers } from './permissions';
+import {
+  canManageProducts,
+  canManageUsers,
+  canRecordTransactions,
+  canViewAuditLog,
+  canViewProducts,
+  canViewReports,
+} from './permissions';
 import type { Route } from './router';
 
 /*
@@ -39,16 +46,16 @@ export const MENU: MenuItem[] = [
     description: 'Cari dan lihat produk',
     screen: 'SCR-03',
     activeOn: ['produk'],
-    visible: semua,
+    visible: canViewProducts,
   },
   {
     label: 'Kelola Data Produk',
     to: '/produk/tambah',
     icon: 'squarePen',
-    description: 'Tambah, ubah, atau nonaktifkan produk',
+    description: 'Tambah produk, ubah harga masuk, atau nonaktifkan',
     screen: 'SCR-04',
     activeOn: ['produk-tambah', 'produk-ubah'],
-    visible: canManageData,
+    visible: canManageProducts,
   },
   {
     label: 'Catat Transaksi Penjualan',
@@ -57,7 +64,7 @@ export const MENU: MenuItem[] = [
     description: 'Catat penjualan baru',
     screen: 'SCR-06',
     activeOn: ['transaksi-tambah', 'transaksi-koreksi'],
-    visible: canManageData,
+    visible: canRecordTransactions,
   },
   {
     label: 'Catat Data Supply',
@@ -66,7 +73,7 @@ export const MENU: MenuItem[] = [
     description: 'Catat barang yang masuk',
     screen: 'SCR-09',
     activeOn: ['supply-tambah', 'supply-koreksi'],
-    visible: canManageData,
+    visible: canRecordTransactions,
   },
   {
     label: 'Riwayat Transaksi / Supply',
@@ -75,16 +82,16 @@ export const MENU: MenuItem[] = [
     description: 'Lihat dan cari catatan lama',
     screen: 'SCR-07 / SCR-10',
     activeOn: ['transaksi', 'transaksi-detail', 'supply', 'supply-detail'],
-    visible: semua,
+    visible: canRecordTransactions,
   },
   {
     label: 'Histori Harga',
     to: '/riwayat-harga',
     icon: 'tag',
-    description: 'Lihat perubahan harga produk',
+    description: 'Lihat perubahan harga masuk dan harga jual',
     screen: 'SCR-05',
     activeOn: ['riwayat-harga'],
-    visible: semua,
+    visible: canManageProducts,
   },
   {
     label: 'Rekap Penjualan / Supply',
@@ -93,7 +100,7 @@ export const MENU: MenuItem[] = [
     description: 'Ringkasan berdasarkan tanggal',
     screen: 'SCR-12 / SCR-13',
     activeOn: ['laporan-penjualan', 'laporan-supply'],
-    visible: semua,
+    visible: canViewReports,
   },
   {
     label: 'Kelola Pengguna',
@@ -103,6 +110,15 @@ export const MENU: MenuItem[] = [
     screen: 'Tambahan',
     activeOn: ['pengguna'],
     visible: canManageUsers,
+  },
+  {
+    label: 'Audit Log',
+    to: '/audit-log',
+    icon: 'shield',
+    description: 'Lihat catatan login, akses, dan koreksi data',
+    screen: 'Tambahan',
+    activeOn: ['audit-log'],
+    visible: canViewAuditLog,
   },
   {
     label: 'Kelola Akun',

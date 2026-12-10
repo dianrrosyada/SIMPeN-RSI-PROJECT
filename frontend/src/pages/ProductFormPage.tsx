@@ -1,14 +1,17 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { StatusBadge } from '../components/Badge';
 import ConfirmDialog from '../components/ConfirmDialog';
-import FormField, { fieldA11y } from '../components/FormField';
+import FormField from '../components/FormField';
+import { fieldA11y } from '../lib/fieldA11y';
 import { Spinner } from '../components/Icon';
 import NoteBox from '../components/NoteBox';
 import PageHeader from '../components/PageHeader';
 import { ErrorState, LoadingState } from '../components/StatePanel';
 import { useToast } from '../context/toastContext';
 import { useApiQuery } from '../hooks/useApiQuery';
-import { createProduct, listAllProducts, listCategories, setProductStatus, updateProduct } from '../lib/api';
+import { createProduct, getPricingRules, listAllProducts, listCategories, setProductStatus, updateProduct } from '../lib/api';
+import { ATURAN_DEFAULT, hitungHarga } from '../lib/harga';
+import RincianHargaBox from '../components/RincianHargaBox';
 import { getErrorMessage, getFieldErrors } from '../lib/errors';
 import { formatRupiah } from '../lib/format';
 import { navigate } from '../lib/router';
@@ -17,23 +20,23 @@ import { checkPositive, checkText, compact, toNumber, type FormErrors } from '..
 import type { Product, ProductInput, StatusAktif } from '../types';
 
 type Aksi = 'tambah' | 'ubah' | 'status';
-type Field = 'nama_produk' | 'kategori' | 'satuan' | 'harga_jual' | 'status';
+type Field = 'nama_produk' | 'kategori' | 'satuan' | 'harga_modal' | 'status';
 
 interface FormState {
   nama_produk: string;
   kategori: string;
   satuan: string;
-  harga_jual: string;
+  harga_modal: string;
   status: StatusAktif;
 }
 
-const emptyForm: FormState = { nama_produk: '', kategori: '', satuan: '', harga_jual: '', status: 'AKTIF' };
+const emptyForm: FormState = { nama_produk: '', kategori: '', satuan: '', harga_modal: '', status: 'AKTIF' };
 
 const fromProduct = (p: Product): FormState => ({
   nama_produk: p.nama_produk,
   kategori: p.kategori,
   satuan: p.satuan,
-  harga_jual: String(p.harga_jual),
+  harga_modal: p.harga_modal === null ? '' : String(p.harga_modal),
   status: p.status,
 });
 
@@ -73,7 +76,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   return (
     <>
-      <PageHeader title="Kelola Data Produk" subtitle="Tambah, ubah, atau nonaktifkan produk" />
+      <PageHeader title="Kelola Data Produk" subtitle="Isi harga masuk; harga jual dihitung otomatis (operasional, untung, dan PPN)" />
 
       <div className={`${cardBase} px-6 py-7 sm:px-8`}>
         <fieldset>
@@ -156,11 +159,14 @@ interface EditorProps {
 /** Isian form. Diberi `key` per aksi + produk, sehingga terisi ulang saat pilihan berubah. */
 function ProductEditor({ aksi, selected, categories }: EditorProps) {
   const { show } = useToast();
+  const pricing = useApiQuery(getPricingRules, null);
   const [form, setForm] = useState<FormState>(() => (aksi !== 'tambah' && selected ? fromProduct(selected) : emptyForm));
   const [errors, setErrors] = useState<FormErrors<Field>>({});
   const [saving, setSaving] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState(false);
   const needsProduct = aksi !== 'tambah';
+  const aturan = pricing.data ?? ATURAN_DEFAULT;
+  const rincian = hitungHarga(toNumber(form.harga_modal), aturan);
 
   const set = (key: keyof FormState) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -169,7 +175,7 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
       nama_produk: checkText(form.nama_produk, 'Nama Produk', 150),
       kategori: checkText(form.kategori, 'Kategori', 50),
       satuan: checkText(form.satuan, 'Satuan', 30),
-      harga_jual: checkPositive(form.harga_jual, 'Harga'),
+      harga_modal: checkPositive(form.harga_modal, 'Harga Masuk'),
     });
 
   const handleSubmit = async (event: FormEvent) => {
@@ -187,7 +193,7 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
       nama_produk: form.nama_produk.trim(),
       kategori: form.kategori.trim(),
       satuan: form.satuan.trim(),
-      harga_jual: toNumber(form.harga_jual),
+      harga_modal: toNumber(form.harga_modal),
       status: form.status,
     };
 
@@ -201,7 +207,7 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
         if (payload.nama_produk !== selected.nama_produk) changes.nama_produk = payload.nama_produk;
         if (payload.kategori !== selected.kategori) changes.kategori = payload.kategori;
         if (payload.satuan !== selected.satuan) changes.satuan = payload.satuan;
-        if (payload.harga_jual !== selected.harga_jual) changes.harga_jual = payload.harga_jual;
+        if (payload.harga_modal !== selected.harga_modal) changes.harga_modal = payload.harga_modal;
         const statusChanged = payload.status !== selected.status;
 
         if (Object.keys(changes).length === 0 && !statusChanged) {
@@ -213,8 +219,8 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
         show({
           type: 'success',
           message:
-            changes.harga_jual !== undefined
-              ? 'Perubahan produk berhasil disimpan. Riwayat perubahan harga dapat dilihat di menu Histori Harga.'
+            changes.harga_modal !== undefined
+              ? 'Harga masuk disimpan. Harga jual, harga di form penjualan, dan harga beli di form supply sudah diperbarui otomatis.'
               : 'Perubahan produk berhasil disimpan.',
         });
       }
@@ -290,19 +296,26 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
               disabled={readOnly || (needsProduct && !selected)}
             />
           </FormField>
-          <FormField id="harga_jual" label="Harga jual" error={errors.harga_jual} required={!readOnly} hint="Masukkan harga yang sudah termasuk pajak">
+          <FormField
+            id="harga_modal"
+            label="Harga masuk"
+            error={errors.harga_modal}
+            required={!readOnly}
+            hint="Harga beli dari supplier per satuan, belum termasuk PPN"
+          >
             <div className="relative">
               <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-bold text-text-muted">Rp</span>
               <input
-                {...fieldA11y('harga_jual', errors.harga_jual, 'Masukkan harga yang sudah termasuk pajak')}
-                className={`${inputClass(Boolean(errors.harga_jual))} pl-10 font-bold tabular`}
+                {...fieldA11y('harga_modal', errors.harga_modal, 'Harga beli dari supplier per satuan, belum termasuk PPN')}
+                className={`${inputClass(Boolean(errors.harga_modal))} pl-10 font-bold tabular`}
                 inputMode="decimal"
-                value={form.harga_jual}
-                onChange={(e) => set('harga_jual')(e.target.value)}
+                value={form.harga_modal}
+                onChange={(e) => set('harga_modal')(e.target.value)}
                 disabled={readOnly || (needsProduct && !selected)}
               />
             </div>
           </FormField>
+          <RincianHargaBox rincian={rincian} aturan={aturan} className="md:row-span-2" />
           <FormField id="status" label="Status" error={errors.status}>
             {readOnly ? (
               <div className="flex h-11 items-center">{selected ? <StatusBadge status={selected.status} /> : '-'}</div>
@@ -320,7 +333,9 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
             )}
           </FormField>
           <NoteBox className="self-end">
-            Setiap perubahan harga dapat dilihat kembali di menu Histori Harga. Produk yang dinonaktifkan tetap tersimpan, tetapi tidak dapat dipilih saat mencatat penjualan atau supply.
+            Harga jual dihitung otomatis dari harga masuk. Perubahan harga langsung dipakai di Catat Transaksi
+            Penjualan (harga jual) dan Catat Data Supply (harga beli). Setiap perubahan harga dapat dilihat di
+            menu Histori Harga. Produk yang dinonaktifkan tetap tersimpan, tetapi tidak dapat dipilih saat mencatat penjualan atau supply.
           </NoteBox>
         </div>
 
