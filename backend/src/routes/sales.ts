@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { createSale, deleteSale, getSale, listSales, updateSale } from '../controllers/sales';
+import { createSale, deleteSale, getSale, getNota, listSales, updateSale, uploadNota } from '../controllers/sales';
 import { authorize } from '../middleware/authorize';
-import { PENGELOLA_DATA, SEMUA_PERAN } from '../config/roles';
+import { AKSES_TRANSAKSI } from '../config/roles';
+import { uploadNota as terimaNota } from '../middleware/uploadNota';
 
 // Sudah dipasang di belakang `authenticate` pada routes/index.ts.
 const router = Router();
@@ -10,10 +11,10 @@ const router = Router();
  * @swagger
  * /sales:
  *   post:
- *     summary: Catat transaksi penjualan (SUPERADMIN, ADMIN)
+ *     summary: Catat transaksi penjualan (SUPERADMIN, KASIR)
  *     description: |
  *       `harga_satuan` tidak dikirim klien. Server mengambil harga berlaku (snapshot) dan
- *       menghitung `total_harga = Σ jumlah × harga_satuan`. Produk harus AKTIF. USER ditolak 403.
+ *       menghitung `total_harga = Σ jumlah × harga_satuan`. Produk harus AKTIF. ADMIN ditolak 403.
  *     tags: [Sales]
  *     requestBody:
  *       required: true
@@ -33,7 +34,6 @@ const router = Router();
  *                     data: { $ref: '#/components/schemas/Sale' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       403: { $ref: '#/components/responses/Forbidden' }
- *       409: { $ref: '#/components/responses/NumberTaken' }
  *       422:
  *         description: ERR-VAL-01 (kolom wajib) / ERR-VAL-02 (jumlah > 0) / ERR-VAL-04 (produk tidak terdaftar / nonaktif)
  *         content:
@@ -41,13 +41,13 @@ const router = Router();
  *             schema: { $ref: '#/components/schemas/ApiError' }
  *       500: { $ref: '#/components/responses/SaveFailed' }
  */
-router.post('/', authorize(...PENGELOLA_DATA), createSale);
+router.post('/', authorize(...AKSES_TRANSAKSI), createSale);
 
 /**
  * @swagger
  * /sales:
  *   get:
- *     summary: Riwayat transaksi + cari/filter (semua peran)
+ *     summary: Riwayat transaksi + cari/filter (SUPERADMIN, KASIR)
  *     description: Terbaru lebih dulu. Beberapa filter digabung logika AND. Hasil kosong tetap 200 dengan data [].
  *     tags: [Sales]
  *     parameters:
@@ -74,13 +74,13 @@ router.post('/', authorize(...PENGELOLA_DATA), createSale);
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       422: { $ref: '#/components/responses/PeriodError' }
  */
-router.get('/', authorize(...SEMUA_PERAN), listSales);
+router.get('/', authorize(...AKSES_TRANSAKSI), listSales);
 
 /**
  * @swagger
  * /sales/{id}:
  *   get:
- *     summary: Detail transaksi (semua peran)
+ *     summary: Detail transaksi (SUPERADMIN, KASIR)
  *     tags: [Sales]
  *     parameters:
  *       - $ref: '#/components/parameters/IdPath'
@@ -98,13 +98,13 @@ router.get('/', authorize(...SEMUA_PERAN), listSales);
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       404: { $ref: '#/components/responses/NotFound' }
  */
-router.get('/:id', authorize(...SEMUA_PERAN), getSale);
+router.get('/:id', authorize(...AKSES_TRANSAKSI), getSale);
 
 /**
  * @swagger
  * /sales/{id}:
  *   patch:
- *     summary: Koreksi transaksi, total dihitung ulang (SUPERADMIN, ADMIN)
+ *     summary: Koreksi transaksi, total dihitung ulang (SUPERADMIN, KASIR)
  *     description: Nomor milik transaksi ini sendiri tidak dianggap duplikat.
  *     tags: [Sales]
  *     parameters:
@@ -128,11 +128,10 @@ router.get('/:id', authorize(...SEMUA_PERAN), getSale);
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
- *       409: { $ref: '#/components/responses/NumberTaken' }
  *       422: { $ref: '#/components/responses/ValidationError' }
  *       500: { $ref: '#/components/responses/SaveFailed' }
  */
-router.patch('/:id', authorize(...PENGELOLA_DATA), updateSale);
+router.patch('/:id', authorize(...AKSES_TRANSAKSI), updateSale);
 
 /**
  * @swagger
@@ -147,5 +146,53 @@ router.patch('/:id', authorize(...PENGELOLA_DATA), updateSale);
  *       405: { $ref: '#/components/responses/DeleteRejected' }
  */
 router.delete('/:id', deleteSale);
+
+/**
+ * @swagger
+ * /sales/{id}/nota:
+ *   put:
+ *     summary: Unggah nota (sekali, tidak bisa diganti) transaksi (SUPERADMIN, KASIR)
+ *     description: multipart/form-data, field `nota`. Hanya JPG, PNG, atau PDF, maksimal 2 MB.
+ *     tags: [Sales]
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdPath'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [nota]
+ *             properties:
+ *               nota: { type: string, format: binary }
+ *     responses:
+ *       200: { description: Nota berhasil diunggah }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
+ *       404: { $ref: '#/components/responses/NotFound' }
+ *       409:
+ *         description: ERR-BIZ-04 - Nota sudah diunggah dan tidak dapat diganti
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ApiError' }
+ *       422:
+ *         description: ERR-VAL-08 (bukan JPG/PNG/PDF) / ERR-VAL-09 (lebih dari 2 MB) / ERR-VAL-01 (file kosong)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ApiError' }
+ *   get:
+ *     summary: Lihat file nota transaksi (SUPERADMIN, KASIR)
+ *     tags: [Sales]
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdPath'
+ *     responses:
+ *       200:
+ *         description: File nota (image/jpeg, image/png, atau application/pdf)
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
+ *       404: { $ref: '#/components/responses/NotFound' }
+ */
+router.put('/:id/nota', authorize(...AKSES_TRANSAKSI), terimaNota, uploadNota);
+router.get('/:id/nota', authorize(...AKSES_TRANSAKSI), getNota);
 
 export default router;

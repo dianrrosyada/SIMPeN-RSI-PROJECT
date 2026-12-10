@@ -5,11 +5,12 @@ import {
   getProduct,
   listCategories,
   listProducts,
+  pricingRules,
   updateProduct,
   updateProductStatus,
 } from '../controllers/products';
 import { authorize } from '../middleware/authorize';
-import { PENGELOLA_DATA, SEMUA_PERAN } from '../config/roles';
+import { KELOLA_PRODUK, LIHAT_PRODUK } from '../config/roles';
 
 // Sudah dipasang di belakang `authenticate` pada routes/index.ts.
 const router = Router();
@@ -42,7 +43,7 @@ const router = Router();
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       422: { $ref: '#/components/responses/ValidationError' }
  */
-router.get('/', authorize(...SEMUA_PERAN), listProducts);
+router.get('/', authorize(...LIHAT_PRODUK), listProducts);
 
 /**
  * @swagger
@@ -64,7 +65,33 @@ router.get('/', authorize(...SEMUA_PERAN), listProducts);
  *       401: { $ref: '#/components/responses/Unauthorized' }
  */
 // Harus didaftarkan SEBELUM '/:id' agar "categories" tidak dianggap id.
-router.get('/categories', authorize(...SEMUA_PERAN), listCategories);
+router.get('/categories', authorize(...LIHAT_PRODUK), listCategories);
+
+/**
+ * @swagger
+ * /products/pricing:
+ *   get:
+ *     summary: Persentase operasional, untung, dan PPN untuk menghitung harga jual
+ *     tags: [Products]
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         persen_operasional: { type: number, example: 5 }
+ *                         persen_untung: { type: number, example: 10 }
+ *                         persen_ppn: { type: number, example: 11 }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ */
+router.get('/pricing', authorize(...LIHAT_PRODUK), pricingRules);
 
 /**
  * @swagger
@@ -88,14 +115,17 @@ router.get('/categories', authorize(...SEMUA_PERAN), listCategories);
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       404: { $ref: '#/components/responses/NotFound' }
  */
-router.get('/:id', authorize(...SEMUA_PERAN), getProduct);
+router.get('/:id', authorize(...LIHAT_PRODUK), getProduct);
 
 /**
  * @swagger
  * /products:
  *   post:
- *     summary: Tambah produk baru (SUPERADMIN, ADMIN)
- *     description: Histori harga awal (harga_lama = NULL) dicatat otomatis dalam transaksi DB yang sama. USER ditolak 403.
+ *     summary: Tambah produk baru (SUPERADMIN, KASIR)
+ *     description: |
+ *       Isi `harga_modal` (harga masuk). Server menghitung `harga_jual` =
+ *       (harga masuk + operasional 5% + untung 10%) + PPN 11%.
+ *       Histori harga awal (harga_lama = NULL) dicatat otomatis dalam transaksi DB yang sama.
  *     tags: [Products]
  *     requestBody:
  *       required: true
@@ -122,14 +152,14 @@ router.get('/:id', authorize(...SEMUA_PERAN), getProduct);
  *             schema: { $ref: '#/components/schemas/ApiError' }
  *       500: { $ref: '#/components/responses/SaveFailed' }
  */
-router.post('/', authorize(...PENGELOLA_DATA), createProduct);
+router.post('/', authorize(...KELOLA_PRODUK), createProduct);
 
 /**
  * @swagger
  * /products/{id}:
  *   patch:
- *     summary: Ubah data produk / harga jual (SUPERADMIN, ADMIN)
- *     description: Jika harga_jual berubah, satu baris histori harga dibuat. Jika tidak berubah, tidak ada histori.
+ *     summary: Ubah data produk / harga masuk (SUPERADMIN, KASIR)
+ *     description: Jika harga_modal berubah, harga_jual dihitung ulang otomatis dan satu baris histori harga dibuat. Transaksi penjualan baru langsung memakai harga jual baru.
  *     tags: [Products]
  *     parameters:
  *       - $ref: '#/components/parameters/IdPath'
@@ -155,13 +185,13 @@ router.post('/', authorize(...PENGELOLA_DATA), createProduct);
  *       422: { $ref: '#/components/responses/ValidationError' }
  *       500: { $ref: '#/components/responses/SaveFailed' }
  */
-router.patch('/:id', authorize(...PENGELOLA_DATA), updateProduct);
+router.patch('/:id', authorize(...KELOLA_PRODUK), updateProduct);
 
 /**
  * @swagger
  * /products/{id}/status:
  *   patch:
- *     summary: Nonaktifkan / aktifkan kembali produk (SUPERADMIN, ADMIN)
+ *     summary: Nonaktifkan / aktifkan kembali produk (SUPERADMIN, KASIR)
  *     description: Produk NONAKTIF tidak bisa dipilih pada transaksi/supply baru, tapi tetap tampil di riwayat.
  *     tags: [Products]
  *     parameters:
@@ -197,7 +227,7 @@ router.patch('/:id', authorize(...PENGELOLA_DATA), updateProduct);
  *       422: { $ref: '#/components/responses/ValidationError' }
  *       500: { $ref: '#/components/responses/SaveFailed' }
  */
-router.patch('/:id/status', authorize(...PENGELOLA_DATA), updateProductStatus);
+router.patch('/:id/status', authorize(...KELOLA_PRODUK), updateProductStatus);
 
 /**
  * @swagger

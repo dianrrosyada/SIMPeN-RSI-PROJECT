@@ -2,6 +2,7 @@ import { getRequest, sql } from '../config/db';
 import { likePattern } from '../utils/format';
 
 export interface SupplyRow {
+  nota_path: string | null;
   supply_id: string;
   no_supply: string;
   tanggal: Date;
@@ -51,21 +52,7 @@ export interface NewDetail {
   harga_beli_satuan: number;
 }
 
-/** fn_nomor_tersedia: true bila nomor belum dipakai supply lain. */
-export const isNumberAvailable = async (nomor: string, excludeId?: string): Promise<boolean> => {
-  const req = await getRequest();
-  const r = await req
-    .input('nomor', sql.NVarChar(50), nomor)
-    .input('exclude_id', sql.UniqueIdentifier, excludeId ?? null)
-    .query<{ tersedia: boolean }>(
-      "SELECT dbo.fn_nomor_tersedia('SUPPLY', @nomor, @exclude_id) AS tersedia",
-    );
-  return Boolean(r.recordset[0]?.tersedia);
-};
-
-export const list = async (
-  f: SupplyListFilter,
-): Promise<{ rows: RiwayatSupplyRow[]; total: number }> => {
+export const list = async (f: SupplyListFilter): Promise<{ rows: RiwayatSupplyRow[]; total: number }> => {
   const where = `
     WHERE (@q IS NULL OR v.no_supply LIKE @q OR v.nama_supplier LIKE @q)
       AND (@no IS NULL OR v.no_supply LIKE @no)
@@ -85,8 +72,7 @@ export const list = async (
     .input('awal', sql.VarChar(10), f.tanggalAwal ?? null)
     .input('akhir', sql.VarChar(10), f.tanggalAkhir ?? null)
     .input('offset', sql.Int, f.offset)
-    .input('limit', sql.Int, f.limit)
-    .query(`
+    .input('limit', sql.Int, f.limit).query(`
       SELECT v.supply_id, v.no_supply, v.tanggal, v.nama_supplier,
              v.total_harga, v.waktu_pencatatan, v.pencatat, v.daftar_produk
       FROM dbo.v_riwayat_supply v ${where}
@@ -100,13 +86,11 @@ export const list = async (
 };
 
 /** Header + item. null bila id tidak ada. */
-export const findById = async (
-  id: string,
-): Promise<{ header: SupplyRow; items: DetailSupplyRow[] } | null> => {
+export const findById = async (id: string): Promise<{ header: SupplyRow; items: DetailSupplyRow[] } | null> => {
   const req = await getRequest();
   const r = await req.input('id', sql.UniqueIdentifier, id).query(`
     SELECT t.supply_id, t.no_supply, t.tanggal, t.nama_supplier,
-           t.total_harga, t.waktu_pencatatan, t.dicatat_oleh, u.nama_lengkap AS pencatat
+           t.total_harga, t.waktu_pencatatan, t.dicatat_oleh, u.nama_lengkap AS pencatat, t.nota_path
     FROM dbo.supply t JOIN dbo.users u ON u.user_id = t.dicatat_oleh
     WHERE t.supply_id = @id;
 
@@ -120,19 +104,14 @@ export const findById = async (
   return header ? { header, items: sets[1] } : null;
 };
 
-const insertDetails = async (
-  newRequest: () => sql.Request,
-  supplyId: string,
-  items: NewDetail[],
-): Promise<void> => {
+const insertDetails = async (newRequest: () => sql.Request, supplyId: string, items: NewDetail[]): Promise<void> => {
   for (const item of items) {
     await newRequest()
       .input('detail_id', sql.UniqueIdentifier, item.detail_id ?? null)
       .input('supply_id', sql.UniqueIdentifier, supplyId)
       .input('produk_id', sql.UniqueIdentifier, item.produk_id)
       .input('jumlah', sql.Int, item.jumlah)
-      .input('harga_beli_satuan', sql.Decimal(14, 2), item.harga_beli_satuan)
-      .query(`
+      .input('harga_beli_satuan', sql.Decimal(14, 2), item.harga_beli_satuan).query(`
         INSERT INTO dbo.detail_supply (detail_id, supply_id, produk_id, jumlah, harga_beli_satuan)
         VALUES (ISNULL(@detail_id, NEWID()), @supply_id, @produk_id, @jumlah, @harga_beli_satuan)
       `);
@@ -156,8 +135,7 @@ export const insert = async (
     .input('tanggal', sql.VarChar(10), h.tanggal)
     .input('supplier', sql.NVarChar(150), h.nama_supplier)
     .input('total', sql.Decimal(16, 2), h.total_harga)
-    .input('user_id', sql.UniqueIdentifier, h.dicatat_oleh)
-    .query<{ supply_id: string }>(`
+    .input('user_id', sql.UniqueIdentifier, h.dicatat_oleh).query<{ supply_id: string }>(`
       INSERT INTO dbo.supply (no_supply, tanggal, nama_supplier, total_harga, dicatat_oleh)
       OUTPUT INSERTED.supply_id
       VALUES (@no, CAST(@tanggal AS DATE), @supplier, @total, @user_id)
@@ -187,8 +165,7 @@ export const update = async (
     .input('no', sql.NVarChar(50), h.no_supply)
     .input('tanggal', sql.VarChar(10), h.tanggal)
     .input('supplier', sql.NVarChar(150), h.nama_supplier)
-    .input('total', sql.Decimal(16, 2), h.total_harga)
-    .query(`
+    .input('total', sql.Decimal(16, 2), h.total_harga).query(`
       UPDATE dbo.supply
       SET no_supply = @no, tanggal = CAST(@tanggal AS DATE), nama_supplier = @supplier,
           total_harga = @total
@@ -206,9 +183,7 @@ export const update = async (
 /** Rincian per supply untuk tabel laporan (tidak dipaginasi). */
 export const listForPeriod = async (awal: string, akhir: string): Promise<RiwayatSupplyRow[]> => {
   const req = await getRequest();
-  const r = await req
-    .input('awal', sql.VarChar(10), awal)
-    .input('akhir', sql.VarChar(10), akhir)
+  const r = await req.input('awal', sql.VarChar(10), awal).input('akhir', sql.VarChar(10), akhir)
     .query<RiwayatSupplyRow>(`
       SELECT supply_id, no_supply, tanggal, nama_supplier,
              total_harga, waktu_pencatatan, pencatat, daftar_produk
@@ -240,4 +215,18 @@ export const rekap = async (
     nilai: Number(r.output.total_nilai ?? 0),
     perTanggal: r.recordset as unknown as { tanggal: Date; jumlah_supply: number; total_nilai: number }[],
   };
+};
+
+/**
+ * Simpan path nota (relatif terhadap UPLOAD_DIR) HANYA bila belum ada nota.
+ * Nota tidak bisa diganti: UPDATE dengan syarat nota_path IS NULL, jadi dua
+ * unggahan bersamaan pun hanya satu yang berhasil. true = tersimpan.
+ */
+export const setNotaPath = async (id: string, notaPath: string): Promise<boolean> => {
+  const req = await getRequest();
+  const r = await req
+    .input('id', sql.UniqueIdentifier, id)
+    .input('nota_path', sql.NVarChar(260), notaPath)
+    .query(`UPDATE dbo.supply SET nota_path = @nota_path WHERE supply_id = @id AND nota_path IS NULL`);
+  return (r.rowsAffected[0] ?? 0) > 0;
 };

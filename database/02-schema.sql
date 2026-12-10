@@ -5,7 +5,7 @@
    view, dan SP memakai CREATE OR ALTER.
 
    Perubahan dari TSD:
-   - users.peran = SUPERADMIN | ADMIN | USER  (TSD: ADMIN | PEMILIK)
+   - users.peran = SUPERADMIN (pemilik) | ADMIN | KASIR  (TSD: ADMIN | PEMILIK)
    - users.username diganti users.email (login memakai email), begitu juga audit_log
    - audit_log.action_type + USER_CREATED, USER_UPDATED, USER_STATUS_CHANGED
    ===================================================================== */
@@ -23,7 +23,7 @@ BEGIN
         email         NVARCHAR(100) NOT NULL CONSTRAINT UQ_users_email UNIQUE,
         password_hash VARCHAR(255)  NOT NULL,                 -- bcryptjs cost 12
         peran         VARCHAR(10)   NOT NULL
-            CONSTRAINT CK_users_peran CHECK (peran IN ('SUPERADMIN', 'ADMIN', 'USER')),
+            CONSTRAINT CK_users_peran CHECK (peran IN ('SUPERADMIN', 'ADMIN', 'KASIR')),
         is_active     BIT           NOT NULL CONSTRAINT DF_users_is_active DEFAULT (1),
         last_login_at DATETIME2(3)  NULL,
         created_at    DATETIME2(3)  NOT NULL CONSTRAINT DF_users_created_at DEFAULT SYSDATETIME()

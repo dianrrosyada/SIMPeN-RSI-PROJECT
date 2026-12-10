@@ -5,12 +5,17 @@
             non-pendidikan dari toko mitra di SIPLah Blibli), tabel lain
             belasan baris. Riwayat harga mengikuti jumlah produk karena
             setiap produk punya catatan harga awal.
-   Akun   : superadmin@simpen.test / Superadmin123 (SUPERADMIN)
+   Akun   : hanya 3 peran, satu akun per peran
+            pemilik@simpen.test    / Pemilik123    (SUPERADMIN, Budi Santoso - pemilik)
             admin@simpen.test      / Admin123      (ADMIN, Rina Wulandari)
-            pemilik@simpen.test    / Pemilik123    (USER, Budi Santoso)
+            kasir@simpen.test      / Kasir123      (KASIR, Sari Lestari)
+            Password ini HANYA untuk data contoh lokal. Jangan pakai di VPS/production.
    Catatan:
    - Skrip ini aman dijalankan ulang.
    - Semua data dummy diganti, termasuk akun Dewi & Agus beserta datanya.
+   - Setelah skrip ini, jalankan 04-migrasi-perbaikan.sql (lagi) agar harga
+     masuk produk contoh terisi.
+   - Akun superadmin@simpen.test versi lama dihapus (pemilik = superadmin).
    - Audit log hasil uji coba (tanggal 12 Nov 2026 ke atas) milik ketiga
      akun di atas TIDAK dihapus. Log akun lain ikut dihapus bersama akunnya.
    - Jalankan dengan akun admin SQL Server (Windows Authentication / sa),
@@ -18,14 +23,34 @@
    ===================================================================== */
 USE DBsimpen;
 GO
+-- Wajib ON bila migrasi 04 sudah dijalankan (index di kolom hitung produk).
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
 SET NOCOUNT ON;
+GO
+
+-- Peran: hanya 3 -> SUPERADMIN (pemilik), ADMIN, KASIR (dulu bernama USER).
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_users_peran' AND definition LIKE '%''USER''%')
+BEGIN
+    ALTER TABLE dbo.users DROP CONSTRAINT CK_users_peran;
+END
+GO
+UPDATE dbo.users SET peran = 'KASIR' WHERE peran = 'USER';
+IF OBJECT_ID('dbo.CK_users_peran', 'C') IS NULL
+BEGIN
+    ALTER TABLE dbo.users ADD CONSTRAINT CK_users_peran
+        CHECK (peran IN ('SUPERADMIN', 'ADMIN', 'KASIR'));
+END
+GO
+
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
 -- 1) Bersihkan audit log: log dummy lama + log akun yang tidak dipertahankan
 DELETE FROM dbo.audit_log
 WHERE created_at < '2026-11-12'
-   OR (user_id IS NOT NULL AND user_id NOT IN ('A1000000-0000-4000-8000-000000000005', 'A1000000-0000-4000-8000-000000000001', 'A1000000-0000-4000-8000-000000000002'))
+   OR (user_id IS NOT NULL AND user_id NOT IN ('A1000000-0000-4000-8000-000000000001', 'A1000000-0000-4000-8000-000000000002', 'A1000000-0000-4000-8000-000000000003'))
    OR email IN (N'dewi.admin@simpen.test', N'agus@simpen.test');
 
 -- 2) Kosongkan data transaksi, supply, dan produk
@@ -35,23 +60,25 @@ DELETE FROM dbo.detail_transaksi;
 DELETE FROM dbo.transaksi;
 DELETE FROM dbo.riwayat_harga;
 DELETE FROM dbo.produk;
+IF OBJECT_ID('dbo.migrasi04_harga_lama', 'U') IS NOT NULL EXEC('DELETE FROM dbo.migrasi04_harga_lama');
+IF OBJECT_ID('dbo.nomor_urut', 'U') IS NOT NULL EXEC('DELETE FROM dbo.nomor_urut');
 
--- 3) Hapus akun selain 3 akun contoh (termasuk Dewi & Agus)
-DELETE FROM dbo.users WHERE user_id NOT IN ('A1000000-0000-4000-8000-000000000005', 'A1000000-0000-4000-8000-000000000001', 'A1000000-0000-4000-8000-000000000002');
+-- 3) Hapus akun selain 3 akun contoh (termasuk superadmin@simpen.test lama, Dewi & Agus)
+DELETE FROM dbo.users WHERE user_id NOT IN ('A1000000-0000-4000-8000-000000000001', 'A1000000-0000-4000-8000-000000000002', 'A1000000-0000-4000-8000-000000000003');
 
 -- users: 3 baris (diperbarui bila sudah ada, dibuat bila belum)
-UPDATE dbo.users SET nama_lengkap = N'Super Administrator', email = N'superadmin@simpen.test', password_hash = '$2b$12$7SW1szcUpwaSvt0j6HrtrePc2kES8Chh.sBOOwVqq.IFPMMoBoMIO', peran = 'SUPERADMIN', is_active = 1 WHERE user_id = 'A1000000-0000-4000-8000-000000000005';
-IF @@ROWCOUNT = 0
-  INSERT INTO dbo.users (user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at)
-  VALUES ('A1000000-0000-4000-8000-000000000005', N'Super Administrator', N'superadmin@simpen.test', '$2b$12$7SW1szcUpwaSvt0j6HrtrePc2kES8Chh.sBOOwVqq.IFPMMoBoMIO', 'SUPERADMIN', 1, NULL, '2026-01-05T07:55:00.000');
 UPDATE dbo.users SET nama_lengkap = N'Rina Wulandari', email = N'admin@simpen.test', password_hash = '$2b$12$VDrW1i/0zSzfNn/7BRQqXOjfgzUIFM8b.BhfyMzy/oNSqA4olxw3q', peran = 'ADMIN', is_active = 1 WHERE user_id = 'A1000000-0000-4000-8000-000000000001';
 IF @@ROWCOUNT = 0
   INSERT INTO dbo.users (user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at)
   VALUES ('A1000000-0000-4000-8000-000000000001', N'Rina Wulandari', N'admin@simpen.test', '$2b$12$VDrW1i/0zSzfNn/7BRQqXOjfgzUIFM8b.BhfyMzy/oNSqA4olxw3q', 'ADMIN', 1, '2026-11-06T13:17:27.000', '2026-01-05T08:00:00.000');
-UPDATE dbo.users SET nama_lengkap = N'Budi Santoso', email = N'pemilik@simpen.test', password_hash = '$2b$12$yA0uXBiXUDAQBT0JzjXVz.drnk0nxf41X6Vnc9562/w0HIVLwEuN2', peran = 'USER', is_active = 1 WHERE user_id = 'A1000000-0000-4000-8000-000000000002';
+UPDATE dbo.users SET nama_lengkap = N'Budi Santoso', email = N'pemilik@simpen.test', password_hash = '$2b$12$yA0uXBiXUDAQBT0JzjXVz.drnk0nxf41X6Vnc9562/w0HIVLwEuN2', peran = 'SUPERADMIN', is_active = 1 WHERE user_id = 'A1000000-0000-4000-8000-000000000002';
 IF @@ROWCOUNT = 0
   INSERT INTO dbo.users (user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at)
-  VALUES ('A1000000-0000-4000-8000-000000000002', N'Budi Santoso', N'pemilik@simpen.test', '$2b$12$yA0uXBiXUDAQBT0JzjXVz.drnk0nxf41X6Vnc9562/w0HIVLwEuN2', 'USER', 1, '2026-11-09T18:06:28.000', '2026-01-05T08:05:00.000');
+  VALUES ('A1000000-0000-4000-8000-000000000002', N'Budi Santoso', N'pemilik@simpen.test', '$2b$12$yA0uXBiXUDAQBT0JzjXVz.drnk0nxf41X6Vnc9562/w0HIVLwEuN2', 'SUPERADMIN', 1, '2026-11-09T18:06:28.000', '2026-01-05T08:05:00.000');
+UPDATE dbo.users SET nama_lengkap = N'Sari Lestari', email = N'kasir@simpen.test', password_hash = '$2b$12$55bnh4TgwjwgTX5oGxngl.utG/EEGvzw4leIpYhkuFqe2q7U7KKPW', peran = 'KASIR', is_active = 1 WHERE user_id = 'A1000000-0000-4000-8000-000000000003';
+IF @@ROWCOUNT = 0
+  INSERT INTO dbo.users (user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at)
+  VALUES ('A1000000-0000-4000-8000-000000000003', N'Sari Lestari', N'kasir@simpen.test', '$2b$12$55bnh4TgwjwgTX5oGxngl.utG/EEGvzw4leIpYhkuFqe2q7U7KKPW', 'KASIR', 1, NULL, '2026-01-05T08:10:00.000');
 
 -- produk: 54 baris
 INSERT INTO dbo.produk (produk_id, nama_produk, kategori, satuan, harga_jual, status, created_at, updated_at) VALUES

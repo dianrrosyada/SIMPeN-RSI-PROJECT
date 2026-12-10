@@ -14,11 +14,7 @@ export const getAccount = async (actor: AuthUser) => {
 };
 
 /** Ubah profil dan/atau kata sandi milik sendiri. Peran & status TIDAK bisa diubah dari sini. */
-export const updateAccount = async (
-  actor: AuthUser,
-  input: UpdateAccountInput,
-  ctx: RequestContext,
-) => {
+export const updateAccount = async (actor: AuthUser, input: UpdateAccountInput, ctx: RequestContext) => {
   const user = await usersRepo.findById(actor.user_id);
   if (!user) throw Errors.sessionExpired();
 

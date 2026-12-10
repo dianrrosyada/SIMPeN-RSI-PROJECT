@@ -62,5 +62,4 @@ export const pageMeta = (page: number, perPage: number, total: number): PageMeta
 });
 
 /** Escape wildcard LIKE agar input pencarian diperlakukan literal, lalu bungkus %...%. */
-export const likePattern = (s: string | undefined): string | null =>
-  s ? `%${s.replace(/[%_[]/g, '[$&]')}%` : null;
+export const likePattern = (s: string | undefined): string | null => (s ? `%${s.replace(/[%_[]/g, '[$&]')}%` : null);

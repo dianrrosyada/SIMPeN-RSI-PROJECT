@@ -44,9 +44,7 @@ export const getRequest = async (): Promise<sql.Request> => {
  * `newRequest()` membuat request yang terikat ke transaksi. Bila `work` melempar
  * error, transaksi di-rollback lalu error diteruskan ke errorHandler.
  */
-export const withTransaction = async <T>(
-  work: (newRequest: () => sql.Request) => Promise<T>,
-): Promise<T> => {
+export const withTransaction = async <T>(work: (newRequest: () => sql.Request) => Promise<T>): Promise<T> => {
   await poolConnect;
   const tx = new sql.Transaction(pool);
   await tx.begin();

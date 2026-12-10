@@ -29,7 +29,7 @@ export const createUserSchema = z.object({
   nama_lengkap: requiredString('Nama Lengkap', 100),
   email: emailField,
   password: strongPassword(MSG_PASSWORD),
-  peran: peranField.default('USER'),
+  peran: peranField.default('KASIR'),
 });
 
 export const updateUserSchema = z

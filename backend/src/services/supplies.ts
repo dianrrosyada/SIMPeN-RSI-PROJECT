@@ -4,7 +4,11 @@ import { Errors } from '../utils/appError';
 import { pageMeta, toDateOnly, toJakartaIso, toMoney } from '../utils/format';
 import { AuthUser } from '../types';
 import { CreateSupplyInput, ListSuppliesQuery, UpdateSupplyInput } from '../schemas/transactions';
-import { resolveItems } from './items';
+import { isiItem, resolveItems } from './items';
+import { hapusNota, lokasiNota, notaTipe, simpanNota, type NotaFile } from './nota';
+import { Supply } from '../domain';
+import { nextNumber } from '../repositories/nomor';
+import { todayJakarta } from '../schemas/common';
 
 const toSupply = (h: suppliesRepo.SupplyRow, items: suppliesRepo.DetailSupplyRow[]) => ({
   supply_id: h.supply_id,
@@ -24,6 +28,7 @@ const toSupply = (h: suppliesRepo.SupplyRow, items: suppliesRepo.DetailSupplyRow
   waktu_pencatatan: toJakartaIso(h.waktu_pencatatan),
   dicatat_oleh: h.dicatat_oleh,
   pencatat: h.pencatat,
+  nota_tipe: notaTipe(h.nota_path),
 });
 
 export const toSupplyListItem = (r: suppliesRepo.RiwayatSupplyRow) => ({
@@ -57,65 +62,71 @@ export const listSupplies = async (q: ListSuppliesQuery) => {
   return { data: rows.map(toSupplyListItem), meta: pageMeta(q.page, q.per_page, total) };
 };
 
-/** FSD-2.10: catat supply. Harga beli dari input, total dihitung server. */
+/**
+ * FSD-2.10: catat supply. Harga beli = harga masuk produk di Daftar Produk
+ * (tidak diisi pengguna). Bila harga masuk diubah di Kelola Data Produk,
+ * supply berikutnya otomatis memakai harga baru. Nomor & total dibuat server.
+ */
 export const createSupply = async (actor: AuthUser, input: CreateSupplyInput) => {
-  if (!(await suppliesRepo.isNumberAvailable(input.no_supply))) throw Errors.numberTaken('supply');
+  const { items } = await resolveItems(input.items, 'harga_modal');
+  const supply = new Supply(input);
+  isiItem(supply, items);
+  const total = supply.hitungTotal();
 
-  const { items, total } = await resolveItems(
-    input.items.map((i) => ({ produk_id: i.produk_id, jumlah: i.jumlah, harga: i.harga_beli_satuan })),
-  );
-
-  const id = await withTransaction((newRequest) =>
-    suppliesRepo.insert(
+  const id = await withTransaction(async (newRequest) => {
+    // Nomor mengikuti tanggal PENCATATAN (hari ini, WIB), bukan tanggal supply.
+    supply.tetapkanNomor(await nextNumber(newRequest, supply.jenis, todayJakarta()));
+    return suppliesRepo.insert(
       newRequest,
       {
-        no_supply: input.no_supply,
-        tanggal: input.tanggal,
-        nama_supplier: input.nama_supplier,
+        no_supply: supply.nomor as string,
+        tanggal: supply.tanggal,
+        nama_supplier: supply.namaSupplier,
         total_harga: total,
         dicatat_oleh: actor.user_id,
       },
-      items.map((i) => ({ produk_id: i.produk_id, jumlah: i.jumlah, harga_beli_satuan: i.harga })),
-    ),
-  );
+      supply.items.map((i) => ({ produk_id: i.produkId, jumlah: i.jumlah, harga_beli_satuan: i.hargaSatuan })),
+    );
+  });
   return getSupply(id);
 };
 
-/** FSD-2.11: koreksi supply. Total dihitung ulang; pencatat & waktu pencatatan asli tetap. */
+/**
+ * FSD-2.11: koreksi supply. Nomor tidak berubah; total dihitung ulang.
+ * Item lama tetap memakai harga beli saat dicatat; item baru memakai harga masuk terkini.
+ */
 export const updateSupply = async (id: string, input: UpdateSupplyInput) => {
   const found = await suppliesRepo.findById(id);
   if (!found) throw Errors.notFound();
   const { header } = found;
 
-  const noBaru = input.no_supply ?? header.no_supply;
-  if (noBaru !== header.no_supply && !(await suppliesRepo.isNumberAvailable(noBaru, id))) {
-    throw Errors.numberTaken('supply');
-  }
+  const supply = new Supply({
+    no_supply: header.no_supply,
+    tanggal: input.tanggal ?? (toDateOnly(header.tanggal) as string),
+    nama_supplier: input.nama_supplier ?? header.nama_supplier,
+  });
 
   let items: suppliesRepo.NewDetail[] | null = null;
   let total = toMoney(header.total_harga) as number;
 
   if (input.items) {
     const resolved = await resolveItems(
-      input.items.map((i) => ({
-        detail_id: i.detail_id,
-        produk_id: i.produk_id,
-        jumlah: i.jumlah,
-        harga: i.harga_beli_satuan,
-      })),
+      input.items,
+      'harga_modal',
       found.items.map((d) => ({
         detail_id: d.detail_id,
         produk_id: d.produk_id,
         harga: Number(d.harga_beli_satuan),
       })),
     );
-    items = resolved.items.map((i) => ({
-      detail_id: i.detail_id,
-      produk_id: i.produk_id,
+    isiItem(supply, resolved.items);
+    items = supply.items.map((i) => ({
+      detail_id: i.detailId,
+      produk_id: i.produkId,
       jumlah: i.jumlah,
-      harga_beli_satuan: i.harga,
+      harga_beli_satuan: i.hargaSatuan,
     }));
-    total = resolved.total;
+    total = supply.hitungTotal();
   }
 
   await withTransaction((newRequest) =>
@@ -123,13 +134,33 @@ export const updateSupply = async (id: string, input: UpdateSupplyInput) => {
       newRequest,
       id,
       {
-        no_supply: noBaru,
-        tanggal: input.tanggal ?? (toDateOnly(header.tanggal) as string),
-        nama_supplier: input.nama_supplier ?? header.nama_supplier,
+        no_supply: header.no_supply,
+        tanggal: supply.tanggal,
+        nama_supplier: supply.namaSupplier,
         total_harga: total,
       },
       items,
     ),
   );
   return getSupply(id);
+};
+
+/** Unggah nota (sekali saja; nota yang sudah ada tidak bisa diganti). */
+export const uploadNota = async (id: string, file: NotaFile) => {
+  const found = await suppliesRepo.findById(id);
+  if (!found) throw Errors.notFound();
+  // Nota sekali unggah: tolak bila sudah ada (dicek lagi secara atomik di repository).
+  if (found.header.nota_path) throw Errors.notaLocked();
+  const relPath = await simpanNota('supply', id, file);
+  if (!(await suppliesRepo.setNotaPath(id, relPath))) {
+    await hapusNota(relPath); // kalah balapan dengan unggahan lain: buang file yang baru ditulis
+    throw Errors.notaLocked();
+  }
+  return getSupply(id);
+};
+
+export const notaFile = async (id: string) => {
+  const found = await suppliesRepo.findById(id);
+  if (!found) throw Errors.notFound();
+  return lokasiNota(found.header.nota_path, found.header.no_supply);
 };

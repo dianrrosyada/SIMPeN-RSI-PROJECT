@@ -2,13 +2,7 @@ import { Response } from 'express';
 import { FieldError, PageMeta } from '../types';
 
 /** Envelope sukses standar (AC-03): { status, data, message, errors } (+ meta bila ada paginasi). */
-export const success = (
-  res: Response,
-  data: unknown,
-  message = 'OK',
-  statusCode = 200,
-  meta?: PageMeta,
-): Response =>
+export const success = (res: Response, data: unknown, message = 'OK', statusCode = 200, meta?: PageMeta): Response =>
   res.status(statusCode).json({
     status: 'success',
     data,

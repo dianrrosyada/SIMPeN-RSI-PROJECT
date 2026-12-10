@@ -4,7 +4,7 @@ import { authenticate } from '../middleware/authenticate';
 
 const router = Router();
 
-// Semua peran (SUPERADMIN, ADMIN, USER) hanya bisa mengakses akun miliknya sendiri.
+// Semua peran (SUPERADMIN, ADMIN, KASIR) hanya bisa mengakses akun miliknya sendiri.
 router.use(authenticate);
 
 /**
@@ -66,7 +66,7 @@ router.get('/', getAccount);
  *                         user_id: { type: string, format: uuid }
  *                         nama_lengkap: { type: string }
  *                         email: { type: string }
- *                         peran: { type: string, enum: [SUPERADMIN, ADMIN, USER] }
+ *                         peran: { type: string, enum: [SUPERADMIN, ADMIN, KASIR] }
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       409:
  *         description: ERR-VAL-07 - Email sudah digunakan
