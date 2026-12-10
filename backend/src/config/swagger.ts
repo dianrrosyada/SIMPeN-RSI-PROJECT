@@ -116,7 +116,7 @@ const options: swaggerJsdoc.Options = {
           type: 'object',
           properties: {
             user_id: uuid,
-            nama_lengkap: { type: 'string', example: 'Budi Santoso' },
+            nama_lengkap: { type: 'string', example: 'Mujazin' },
             email: { type: 'string', format: 'email', example: 'pemilik@simpen.test' },
             peran: { type: 'string', enum: PERAN },
             status: { type: 'string', enum: ['AKTIF', 'NONAKTIF'] },
