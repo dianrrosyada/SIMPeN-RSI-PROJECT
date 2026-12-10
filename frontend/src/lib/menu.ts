@@ -1,5 +1,13 @@
+import type { IconName } from '../components/Icon';
 import type { AuthUser } from '../types';
-import { canManageData, canManageUsers } from './permissions';
+import {
+  canManageProducts,
+  canManageUsers,
+  canRecordTransactions,
+  canViewAuditLog,
+  canViewProducts,
+  canViewReports,
+} from './permissions';
 import type { Route } from './router';
 
 /*
@@ -12,6 +20,8 @@ export interface MenuItem {
   to: string;
   description: string;
   screen: string;
+  /** Ikon di menu samping dan kartu Beranda. */
+  icon: IconName;
   /** Nama rute yang membuat menu ini tampil aktif. */
   activeOn: Route['name'][];
   visible: (user: AuthUser) => boolean;
@@ -23,6 +33,7 @@ export const MENU: MenuItem[] = [
   {
     label: 'Beranda',
     to: '/beranda',
+    icon: 'home',
     description: 'Ringkasan menu',
     screen: 'SCR-02',
     activeOn: ['beranda'],
@@ -31,70 +42,88 @@ export const MENU: MenuItem[] = [
   {
     label: 'Daftar Produk',
     to: '/produk',
+    icon: 'box',
     description: 'Cari dan lihat produk',
     screen: 'SCR-03',
     activeOn: ['produk'],
-    visible: semua,
+    visible: canViewProducts,
   },
   {
     label: 'Kelola Data Produk',
     to: '/produk/tambah',
-    description: 'Tambah, ubah, atau nonaktifkan produk',
+    icon: 'squarePen',
+    description: 'Tambah produk, ubah harga masuk, atau nonaktifkan',
     screen: 'SCR-04',
     activeOn: ['produk-tambah', 'produk-ubah'],
-    visible: canManageData,
+    visible: canManageProducts,
   },
   {
     label: 'Catat Transaksi Penjualan',
     to: '/transaksi/tambah',
+    icon: 'cart',
     description: 'Catat penjualan baru',
     screen: 'SCR-06',
     activeOn: ['transaksi-tambah', 'transaksi-koreksi'],
-    visible: canManageData,
+    visible: canRecordTransactions,
   },
   {
     label: 'Catat Data Supply',
     to: '/supply/tambah',
+    icon: 'truck',
     description: 'Catat barang yang masuk',
     screen: 'SCR-09',
     activeOn: ['supply-tambah', 'supply-koreksi'],
-    visible: canManageData,
+    visible: canRecordTransactions,
   },
   {
     label: 'Riwayat Transaksi / Supply',
     to: '/transaksi',
+    icon: 'history',
     description: 'Lihat dan cari catatan lama',
     screen: 'SCR-07 / SCR-10',
     activeOn: ['transaksi', 'transaksi-detail', 'supply', 'supply-detail'],
-    visible: semua,
+    visible: canRecordTransactions,
   },
   {
     label: 'Histori Harga',
     to: '/riwayat-harga',
-    description: 'Lihat perubahan harga produk',
+    icon: 'tag',
+    description: 'Lihat perubahan harga masuk dan harga jual',
     screen: 'SCR-05',
     activeOn: ['riwayat-harga'],
-    visible: semua,
+    visible: canManageProducts,
   },
   {
     label: 'Rekap Penjualan / Supply',
     to: '/laporan/penjualan',
+    icon: 'chart',
     description: 'Ringkasan berdasarkan tanggal',
     screen: 'SCR-12 / SCR-13',
     activeOn: ['laporan-penjualan', 'laporan-supply'],
-    visible: semua,
+    visible: canViewReports,
   },
   {
     label: 'Kelola Pengguna',
     to: '/pengguna',
+    icon: 'users',
     description: 'Atur akun dan hak akses pengguna',
     screen: 'Tambahan',
     activeOn: ['pengguna'],
     visible: canManageUsers,
   },
   {
+    label: 'Audit Log',
+    to: '/audit-log',
+    icon: 'shield',
+    description: 'Lihat catatan login, akses, dan koreksi data',
+    screen: 'Tambahan',
+    activeOn: ['audit-log'],
+    visible: canViewAuditLog,
+  },
+  {
     label: 'Kelola Akun',
     to: '/akun',
+    icon: 'user',
     description: 'Ubah nama dan kata sandi Anda',
     screen: 'SCR-14',
     activeOn: ['akun'],

@@ -24,7 +24,7 @@ export default function ConfirmDialog({
   return (
     <Modal title={title} onClose={onCancel} busy={busy}>
       <p className="text-sm leading-relaxed text-text">{message}</p>
-      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="mt-6 flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <button type="button" className={buttonSecondary} onClick={onCancel} disabled={busy}>
           Batal
         </button>

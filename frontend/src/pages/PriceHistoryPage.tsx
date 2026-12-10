@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import FormField, { fieldA11y } from '../components/FormField';
+import FormField from '../components/FormField';
+import { fieldA11y } from '../lib/fieldA11y';
+import Icon from '../components/Icon';
 import PageHeader from '../components/PageHeader';
 import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { listAllProducts, listPriceHistories } from '../lib/api';
 import { formatRupiah, formatWaktu } from '../lib/format';
-import { buttonPrimary, cardBase, inputClass, tableBase, tableWrap, tdBase, thBase } from '../lib/styles';
+import { buttonPrimary, chip, filterCard, inputClass, tableBase, tableWrap, tdBase, thBase } from '../lib/styles';
 import { checkPeriod } from '../lib/validation';
 import type { PriceHistoryQuery } from '../types';
 
@@ -39,12 +41,12 @@ export default function PriceHistoryPage() {
 
   return (
     <>
-      <PageHeader title="Histori Harga" subtitle="Daftar perubahan harga produk, diurutkan dari yang terbaru" />
+      <PageHeader title="Histori Harga" subtitle="Perubahan harga masuk dan harga jual (termasuk operasional, untung, PPN), terbaru di atas" />
 
       <form
         onSubmit={apply}
         noValidate
-        className={`${cardBase} mb-7 grid gap-5 px-6 py-6 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_auto] xl:items-start`}
+        className={`${filterCard} md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_auto] xl:items-start`}
       >
         <FormField id="produk" label="Produk">
           <select id="produk" className={inputClass(false)} value={produkId} onChange={(e) => setProdukId(e.target.value)}>
@@ -75,7 +77,7 @@ export default function PriceHistoryPage() {
             onChange={(e) => setAkhir(e.target.value)}
           />
         </FormField>
-        <button type="submit" className={`${buttonPrimary} xl:mt-[1.85rem] xl:w-44`}>
+        <button type="submit" className={`${buttonPrimary} xl:mt-[1.625rem] xl:w-44`}>
           Tampilkan
         </button>
       </form>
@@ -94,23 +96,56 @@ export default function PriceHistoryPage() {
                 <tr>
                   <th className={thBase}>Waktu</th>
                   <th className={thBase}>Produk</th>
-                  <th className={`${thBase} text-right`}>Harga lama</th>
-                  <th className={`${thBase} text-right`}>Harga baru</th>
+                  <th className={`${thBase} text-right`}>Harga masuk</th>
+                  <th className={`${thBase} text-right`}>Harga jual lama</th>
+                  <th className={`${thBase} text-right`}>Harga jual baru</th>
                   <th className={thBase}>Pengguna</th>
                 </tr>
               </thead>
               <tbody>
-                {histories.data.map((h) => (
-                  <tr key={h.riwayat_id}>
-                    <td className={`${tdBase} whitespace-nowrap`}>{formatWaktu(h.waktu_perubahan)}</td>
-                    <td className={`${tdBase} font-bold`}>{h.nama_produk}</td>
-                    <td className={`${tdBase} tabular text-right text-text-muted`}>
-                      {h.harga_lama === null ? 'Harga awal' : formatRupiah(h.harga_lama)}
-                    </td>
-                    <td className={`${tdBase} tabular text-right font-bold`}>{formatRupiah(h.harga_baru)}</td>
-                    <td className={tdBase}>{h.diubah_oleh}</td>
-                  </tr>
-                ))}
+                {histories.data.map((h) => {
+                  // Arah perubahan: turun = hijau, naik = ungu (sesuai mockup).
+                  const turun = h.harga_lama !== null && h.harga_baru < h.harga_lama;
+                  const naik = h.harga_lama !== null && h.harga_baru > h.harga_lama;
+                  return (
+                    <tr key={h.riwayat_id} className="transition hover:bg-primary-softer/50">
+                      <td className={`${tdBase} whitespace-nowrap text-text-muted`}>{formatWaktu(h.waktu_perubahan)}</td>
+                      <td className={`${tdBase} font-bold`}>{h.nama_produk}</td>
+                      <td className={`${tdBase} tabular text-right whitespace-nowrap`}>
+                        {h.harga_modal_baru === null ? (
+                          '-'
+                        ) : h.harga_modal_lama !== null && h.harga_modal_lama !== h.harga_modal_baru ? (
+                          <>
+                            <span className="text-text-muted line-through decoration-text-muted/60">
+                              {formatRupiah(h.harga_modal_lama)}
+                            </span>{' '}
+                            {formatRupiah(h.harga_modal_baru)}
+                          </>
+                        ) : (
+                          formatRupiah(h.harga_modal_baru)
+                        )}
+                      </td>
+                      <td className={`${tdBase} tabular text-right text-text-muted`}>
+                        {h.harga_lama === null ? (
+                          <span className={chip}>Harga awal</span>
+                        ) : (
+                          <span className="line-through decoration-text-muted/60">{formatRupiah(h.harga_lama)}</span>
+                        )}
+                      </td>
+                      <td
+                        className={`${tdBase} tabular text-right font-black ${
+                          turun ? 'text-success' : naik ? 'text-primary-dark' : 'text-text'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          {formatRupiah(h.harga_baru)}
+                          {turun ? <Icon name="trendingDown" size={15} /> : naik ? <Icon name="trendingUp" size={15} /> : null}
+                        </span>
+                      </td>
+                      <td className={tdBase}>{h.diubah_oleh}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

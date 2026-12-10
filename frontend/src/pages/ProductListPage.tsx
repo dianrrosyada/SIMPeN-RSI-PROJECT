@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { StatusBadge } from '../components/Badge';
+import { CategoryBadge, StatusBadge } from '../components/Badge';
 import FormField from '../components/FormField';
 import Icon from '../components/Icon';
 import Link from '../components/Link';
@@ -11,12 +11,12 @@ import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
 import { listCategories, listProducts } from '../lib/api';
 import { formatRupiah } from '../lib/format';
-import { canManageData } from '../lib/permissions';
+import { canManageProducts } from '../lib/permissions';
 import {
   buttonGhost,
   buttonPrimary,
   buttonSecondary,
-  cardBase,
+  filterCard,
   inputClass,
   tableBase,
   tableWrap,
@@ -28,7 +28,7 @@ import type { ProductQuery } from '../types';
 /** SCR-03 Daftar Produk (FSD-2.5, 2.6). Tanpa tombol hapus. */
 export default function ProductListPage() {
   const { user } = useAuth();
-  const canManage = canManageData(user);
+  const canManage = canManageProducts(user);
 
   const [q, setQ] = useState('');
   const [kategori, setKategori] = useState('');
@@ -72,7 +72,7 @@ export default function ProductListPage() {
     <>
       <PageHeader
         title="Daftar Produk"
-        subtitle="Cari produk berdasarkan nama atau kategori"
+        subtitle="Harga jual = harga masuk + operasional 5% + untung 10%, lalu ditambah PPN 11%"
         actions={
           canManage ? (
             <Link to="/produk/tambah" className={buttonPrimary}>
@@ -83,17 +83,24 @@ export default function ProductListPage() {
         }
       />
 
-      <form onSubmit={submitNow} className={`${cardBase} mb-7 grid gap-5 px-6 py-6 md:grid-cols-[1.4fr_1fr_auto] md:items-end`}>
+      <form onSubmit={submitNow} className={`${filterCard} md:grid-cols-[1.4fr_1fr_auto] md:items-end`}>
         <FormField id="q" label="Kata kunci">
-          <input
-            id="q"
-            className={inputClass(false)}
-            placeholder="Ketik nama produk…"
-            maxLength={100}
-            autoComplete="off"
-            value={q}
-            onChange={(e) => changeQ(e.target.value)}
-          />
+          <div className="relative">
+            <Icon
+              name="search"
+              size={17}
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-muted"
+            />
+            <input
+              id="q"
+              className={`${inputClass(false)} pl-10`}
+              placeholder="Ketik nama produk…"
+              maxLength={100}
+              autoComplete="off"
+              value={q}
+              onChange={(e) => changeQ(e.target.value)}
+            />
+          </div>
         </FormField>
         <FormField id="kategori" label="Kategori">
           <select id="kategori" className={inputClass(false)} value={kategori} onChange={(e) => changeKategori(e.target.value)}>
@@ -125,18 +132,43 @@ export default function ProductListPage() {
                   <th className={thBase}>Nama</th>
                   <th className={thBase}>Kategori</th>
                   <th className={thBase}>Satuan</th>
-                  <th className={`${thBase} text-right`}>Harga jual</th>
+                  <th className={`${thBase} text-right`}>Harga masuk</th>
+                  <th className={`${thBase} text-right`}>
+                    Harga jual
+                    <span className="block text-[0.7rem] font-semibold normal-case tracking-normal text-text-muted">
+                      + operasional, untung, PPN
+                    </span>
+                  </th>
                   <th className={thBase}>Status</th>
                   {canManage ? <th className={`${thBase} w-24`}>Aksi</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {products.data.map((p) => (
-                  <tr key={p.produk_id} className={p.status === 'NONAKTIF' ? 'text-text-muted' : undefined}>
-                    <td className={`${tdBase} font-bold text-text`}>{p.nama_produk}</td>
-                    <td className={tdBase}>{p.kategori}</td>
+                  <tr
+                    key={p.produk_id}
+                    className={p.status === 'NONAKTIF' ? 'bg-primary-softer/70 text-text-muted' : 'transition hover:bg-primary-softer/50'}
+                  >
+                    <td className={`${tdBase} font-bold ${p.status === 'NONAKTIF' ? 'text-text-muted' : 'text-text'}`}>
+                      {p.nama_produk}
+                    </td>
+                    <td className={tdBase}>
+                      <CategoryBadge label={p.kategori} />
+                    </td>
                     <td className={tdBase}>{p.satuan}</td>
-                    <td className={`${tdBase} tabular text-right`}>{formatRupiah(p.harga_jual)}</td>
+                    <td className={`${tdBase} tabular text-right`}>
+                      {p.harga_modal === null ? '-' : formatRupiah(p.harga_modal)}
+                    </td>
+                    <td
+                      className={`${tdBase} tabular text-right font-bold ${p.status === 'NONAKTIF' ? '' : 'text-text'}`}
+                      title={
+                        p.rincian_harga
+                          ? `Harga masuk ${formatRupiah(p.rincian_harga.harga_modal)} + operasional ${formatRupiah(p.rincian_harga.biaya_operasional)} + untung ${formatRupiah(p.rincian_harga.untung)} + PPN ${formatRupiah(p.rincian_harga.ppn)}`
+                          : undefined
+                      }
+                    >
+                      {formatRupiah(p.harga_jual)}
+                    </td>
                     <td className={tdBase}>
                       <StatusBadge status={p.status} />
                     </td>

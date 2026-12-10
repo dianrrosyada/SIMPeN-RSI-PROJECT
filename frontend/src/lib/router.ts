@@ -22,6 +22,7 @@ export type Route =
   | { name: 'laporan-supply' }
   | { name: 'akun' }
   | { name: 'pengguna' }
+  | { name: 'audit-log' }
   | { name: 'not-found' };
 
 const ID = '([0-9a-fA-F-]{36})';
@@ -44,6 +45,7 @@ export function matchRoute(pathname: string): Route {
     '/laporan/supply': { name: 'laporan-supply' },
     '/akun': { name: 'akun' },
     '/pengguna': { name: 'pengguna' },
+    '/audit-log': { name: 'audit-log' },
   };
   if (exact[path]) return exact[path];
 

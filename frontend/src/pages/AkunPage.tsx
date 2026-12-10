@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { RoleBadge } from '../components/Badge';
-import FormField, { fieldA11y } from '../components/FormField';
+import FormField from '../components/FormField';
+import { fieldA11y } from '../lib/fieldA11y';
 import { Spinner } from '../components/Icon';
+import NoteBox from '../components/NoteBox';
 import PageHeader from '../components/PageHeader';
 import { useAuth } from '../context/authContext';
 import { useToast } from '../context/toastContext';
 import { ApiError, updateAccount } from '../lib/api';
 import { getErrorMessage, getFieldErrors } from '../lib/errors';
 import { accessSummary } from '../lib/permissions';
-import { buttonPrimary, cardBase, inputClass, noteBox } from '../lib/styles';
+import { buttonPrimary, cardBase, inputClass } from '../lib/styles';
 import {
   checkText,
   checkEmail,
@@ -111,10 +113,10 @@ export default function AkunPage() {
     <>
       <PageHeader title="Kelola Akun" subtitle="Ubah nama atau kata sandi akun Anda" />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-5 xl:grid-cols-2">
         <form onSubmit={saveProfile} noValidate className={`${cardBase} px-6 py-6 sm:px-8 sm:py-7`}>
-          <div className="mb-6 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-bold text-text">Profil</h2>
+          <div className="mb-6 flex items-center justify-between gap-3 border-b border-border pb-5">
+            <h2 className="text-xl font-black text-text">Profil</h2>
             <RoleBadge peran={user.peran} />
           </div>
           <div className="space-y-5">
@@ -140,14 +142,14 @@ export default function AkunPage() {
               />
             </FormField>
           </div>
-          <button type="submit" className={`${buttonPrimary} mt-7 sm:min-w-56`} disabled={savingProfile}>
+          <button type="submit" className={`${buttonPrimary} mt-7 sm:min-w-48`} disabled={savingProfile}>
             {savingProfile ? <Spinner size={16} /> : null}
             Simpan profil
           </button>
         </form>
 
         <form onSubmit={savePassword} noValidate className={`${cardBase} px-6 py-6 sm:px-8 sm:py-7`}>
-          <h2 className="mb-6 text-xl font-bold text-text">Ubah kata sandi</h2>
+          <h2 className="mb-6 border-b border-border pb-5 text-xl font-black text-text">Ubah kata sandi</h2>
           <div className="space-y-5">
             <FormField id="password_lama" label="Kata sandi lama" error={passwordErrors.password_lama} required>
               <input
@@ -186,14 +188,16 @@ export default function AkunPage() {
               />
             </FormField>
           </div>
-          <button type="submit" className={`${buttonPrimary} mt-7 sm:min-w-56`} disabled={savingPassword}>
+          <button type="submit" className={`${buttonPrimary} mt-7 sm:min-w-48`} disabled={savingPassword}>
             {savingPassword ? <Spinner size={16} /> : null}
             Simpan kata sandi
           </button>
         </form>
       </div>
 
-      <p className={`${noteBox} mt-6`}>{accessSummary(user.peran)}</p>
+      <NoteBox icon="shield" className="mt-6">
+        {accessSummary(user.peran)}
+      </NoteBox>
     </>
   );
 }
