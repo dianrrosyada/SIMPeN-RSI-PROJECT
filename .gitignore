@@ -8,3 +8,6 @@ dist/
 .vscode/*
 !.vscode/extensions.json
 .idea
+database/04-rollback-perbaikan.sql
+frontend/.env.example
+backend/.env.example
