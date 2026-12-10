@@ -11,6 +11,7 @@ import salesRouter from './sales';
 import suppliesRouter from './supplies';
 import priceHistoriesRouter from './priceHistories';
 import reportsRouter from './reports';
+import auditLogsRouter from './auditLogs';
 
 const router = Router();
 
@@ -20,11 +21,12 @@ router.use('/account', accountRouter);
 router.use('/users', usersRouter);
 
 // --- Modul data ---
-// Baca: semua peran · Tulis: SUPERADMIN & ADMIN (lihat config/roles.ts)
+// Hak akses per peran: lihat config/roles.ts
 router.use('/products', authenticate, productsRouter);
 router.use('/sales', authenticate, salesRouter);
 router.use('/supplies', authenticate, suppliesRouter);
 router.use('/price-histories', authenticate, priceHistoriesRouter);
 router.use('/reports', authenticate, reportsRouter);
+router.use('/audit-logs', authenticate, auditLogsRouter);
 
 export default router;

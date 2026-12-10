@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { login, logout, me } from '../controllers/auth';
 import { authenticate } from '../middleware/authenticate';
+import { cekBatasLogin } from '../middleware/loginLimiter';
 
 const router = Router();
 
@@ -22,8 +23,8 @@ const router = Router();
  *             type: object
  *             required: [email, password]
  *             properties:
- *               email: { type: string, format: email, maxLength: 100, example: superadmin@simpen.test }
- *               password: { type: string, example: Superadmin123 }
+ *               email: { type: string, format: email, maxLength: 100, example: pemilik@simpen.test }
+ *               password: { type: string, example: Pemilik123 }
  *     responses:
  *       200:
  *         description: Login berhasil
@@ -41,9 +42,14 @@ const router = Router();
  *           application/json:
  *             schema: { $ref: '#/components/schemas/ApiError' }
  *       422: { $ref: '#/components/responses/ValidationError' }
+ *       429:
+ *         description: ERR-AUTH-06 - Lebih dari 5 kali gagal dalam 15 menit (per IP + email)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ApiError' }
  *       503: { $ref: '#/components/responses/ServiceUnavailable' }
  */
-router.post('/login', login);
+router.post('/login', cekBatasLogin, login);
 
 /**
  * @swagger

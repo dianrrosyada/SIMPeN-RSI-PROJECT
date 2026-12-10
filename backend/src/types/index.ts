@@ -1,4 +1,4 @@
-export const PERAN = ['SUPERADMIN', 'ADMIN', 'USER'] as const;
+export const PERAN = ['SUPERADMIN', 'ADMIN', 'KASIR'] as const;
 export type Peran = (typeof PERAN)[number];
 
 /** Baris tabel dbo.users. */
@@ -21,16 +21,27 @@ export interface AuthUser {
   peran: Peran;
 }
 
-export type AuditAction =
-  | 'LOGIN_SUCCESS'
-  | 'LOGIN_FAILED'
-  | 'LOGOUT'
-  | 'ACCESS_DENIED'
-  | 'ACCOUNT_UPDATED'
-  | 'PASSWORD_CHANGED'
-  | 'USER_CREATED'
-  | 'USER_UPDATED'
-  | 'USER_STATUS_CHANGED';
+export const AUDIT_ACTIONS = [
+  'LOGIN_SUCCESS',
+  'LOGIN_FAILED',
+  'LOGOUT',
+  'ACCESS_DENIED',
+  'ACCOUNT_UPDATED',
+  'PASSWORD_CHANGED',
+  'USER_CREATED',
+  'USER_UPDATED',
+  'USER_STATUS_CHANGED',
+  'SALE_CREATED',
+  'SALE_UPDATED',
+  'SALE_NOTA_UPLOADED',
+  'SUPPLY_CREATED',
+  'SUPPLY_UPDATED',
+  'SUPPLY_NOTA_UPLOADED',
+  'PRODUCT_CREATED',
+  'PRODUCT_UPDATED',
+  'PRODUCT_STATUS_CHANGED',
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export interface FieldError {
   field: string;

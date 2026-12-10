@@ -1,3 +1,16 @@
+/* =====================================================================
+   SIMPeN — Membuat database dan login aplikasi.
+   Password TIDAK ditulis di skrip ini (keamanan: jangan hardcode kredensial).
+   Nilainya dikirim sebagai variabel SQLCMD $(DB_PASSWORD), dan harus sama
+   dengan DB_PASSWORD di backend/.env.
+
+   - sqlcmd (VPS):
+       sqlcmd -S localhost -U sa -i 01-create-database-and-user.sql -v DB_PASSWORD="isi-password-kuat"
+   - SSMS (lokal): menu Query > SQLCMD Mode, lalu hapus tanda -- pada baris
+     :setvar di bawah dan ganti nilainya. Jangan commit nilai aslinya.
+   ===================================================================== */
+-- :setvar DB_PASSWORD "ganti-dengan-password-kuat"
+
 USE master;
 GO
 
@@ -12,7 +25,7 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = 'simpen_user')
 BEGIN
     CREATE LOGIN simpen_user
-        WITH PASSWORD = N'Simpen2026!',
+        WITH PASSWORD = N'$(DB_PASSWORD)',
              DEFAULT_DATABASE = DBsimpen,
              CHECK_POLICY = OFF;
 END

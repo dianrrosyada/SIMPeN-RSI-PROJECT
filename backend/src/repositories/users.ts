@@ -1,8 +1,7 @@
 import { getRequest, sql } from '../config/db';
 import { Peran, UserRow } from '../types';
 
-const COLS =
-  'user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at';
+const COLS = 'user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at';
 
 export interface UserListFilter {
   q?: string;
@@ -55,8 +54,7 @@ export const emailExists = async (email: string, excludeId?: string): Promise<bo
   const req = await getRequest();
   const r = await req
     .input('email', sql.NVarChar(100), email)
-    .input('exclude_id', sql.UniqueIdentifier, excludeId ?? null)
-    .query(`
+    .input('exclude_id', sql.UniqueIdentifier, excludeId ?? null).query(`
       SELECT 1 AS found FROM dbo.users
       WHERE email = @email AND (@exclude_id IS NULL OR user_id <> @exclude_id)
     `);
@@ -70,8 +68,7 @@ export const list = async (f: UserListFilter): Promise<{ rows: UserRow[]; total:
     .input('peran', sql.VarChar(10), f.peran ?? null)
     .input('is_active', sql.Bit, f.isActive ?? null)
     .input('offset', sql.Int, f.offset)
-    .input('limit', sql.Int, f.limit)
-    .query(`
+    .input('limit', sql.Int, f.limit).query(`
       SELECT ${COLS} FROM dbo.users
       WHERE (@q IS NULL OR nama_lengkap LIKE @q OR email LIKE @q)
         AND (@peran IS NULL OR peran = @peran)
@@ -99,8 +96,7 @@ export const insert = async (u: {
     .input('nama_lengkap', sql.NVarChar(100), u.nama_lengkap)
     .input('email', sql.NVarChar(100), u.email)
     .input('password_hash', sql.VarChar(255), u.password_hash)
-    .input('peran', sql.VarChar(10), u.peran)
-    .query<{ user_id: string }>(`
+    .input('peran', sql.VarChar(10), u.peran).query<{ user_id: string }>(`
       INSERT INTO dbo.users (nama_lengkap, email, password_hash, peran)
       OUTPUT INSERTED.user_id
       VALUES (@nama_lengkap, @email, @password_hash, @peran)

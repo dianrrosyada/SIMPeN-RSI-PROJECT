@@ -1,11 +1,6 @@
 import { Request, Response } from 'express';
 import * as usersService from '../services/users';
-import {
-  createUserSchema,
-  listUsersQuerySchema,
-  updateStatusSchema,
-  updateUserSchema,
-} from '../schemas/users';
+import { createUserSchema, listUsersQuerySchema, updateStatusSchema, updateUserSchema } from '../schemas/users';
 import { parse } from '../utils/validate';
 import { created, success } from '../utils/response';
 import { assertUuid, currentUser, requestContext } from '../utils/format';

@@ -13,11 +13,7 @@ import { AuthUser } from '../types';
  *   - header tidak ada            -> 401 ERR-AUTH-01
  *   - token invalid/kedaluwarsa   -> 401 ERR-AUTH-04
  */
-export const authenticate = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> => {
+export const authenticate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) throw Errors.unauthenticated();
 

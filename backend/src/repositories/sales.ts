@@ -2,6 +2,7 @@ import { getRequest, sql } from '../config/db';
 import { likePattern } from '../utils/format';
 
 export interface TransaksiRow {
+  nota_path: string | null;
   transaksi_id: string;
   no_transaksi: string;
   tanggal: Date;
@@ -53,21 +54,7 @@ export interface NewDetail {
   harga_satuan: number;
 }
 
-/** fn_nomor_tersedia: true bila nomor belum dipakai transaksi lain. */
-export const isNumberAvailable = async (nomor: string, excludeId?: string): Promise<boolean> => {
-  const req = await getRequest();
-  const r = await req
-    .input('nomor', sql.NVarChar(50), nomor)
-    .input('exclude_id', sql.UniqueIdentifier, excludeId ?? null)
-    .query<{ tersedia: boolean }>(
-      "SELECT dbo.fn_nomor_tersedia('TRANSAKSI', @nomor, @exclude_id) AS tersedia",
-    );
-  return Boolean(r.recordset[0]?.tersedia);
-};
-
-export const list = async (
-  f: SaleListFilter,
-): Promise<{ rows: RiwayatTransaksiRow[]; total: number }> => {
+export const list = async (f: SaleListFilter): Promise<{ rows: RiwayatTransaksiRow[]; total: number }> => {
   const where = `
     WHERE (@q IS NULL OR v.no_transaksi LIKE @q OR v.nama_konsumen LIKE @q)
       AND (@no IS NULL OR v.no_transaksi LIKE @no)
@@ -87,8 +74,7 @@ export const list = async (
     .input('awal', sql.VarChar(10), f.tanggalAwal ?? null)
     .input('akhir', sql.VarChar(10), f.tanggalAkhir ?? null)
     .input('offset', sql.Int, f.offset)
-    .input('limit', sql.Int, f.limit)
-    .query(`
+    .input('limit', sql.Int, f.limit).query(`
       SELECT v.transaksi_id, v.no_transaksi, v.tanggal, v.nama_konsumen, v.kedudukan_konsumen,
              v.total_harga, v.waktu_pencatatan, v.pencatat, v.daftar_produk
       FROM dbo.v_riwayat_transaksi v ${where}
@@ -102,13 +88,11 @@ export const list = async (
 };
 
 /** Header + item. null bila id tidak ada. */
-export const findById = async (
-  id: string,
-): Promise<{ header: TransaksiRow; items: DetailTransaksiRow[] } | null> => {
+export const findById = async (id: string): Promise<{ header: TransaksiRow; items: DetailTransaksiRow[] } | null> => {
   const req = await getRequest();
   const r = await req.input('id', sql.UniqueIdentifier, id).query(`
     SELECT t.transaksi_id, t.no_transaksi, t.tanggal, t.nama_konsumen, t.kedudukan_konsumen,
-           t.total_harga, t.waktu_pencatatan, t.dicatat_oleh, u.nama_lengkap AS pencatat
+           t.total_harga, t.waktu_pencatatan, t.dicatat_oleh, u.nama_lengkap AS pencatat, t.nota_path
     FROM dbo.transaksi t JOIN dbo.users u ON u.user_id = t.dicatat_oleh
     WHERE t.transaksi_id = @id;
 
@@ -122,19 +106,14 @@ export const findById = async (
   return header ? { header, items: sets[1] } : null;
 };
 
-const insertDetails = async (
-  newRequest: () => sql.Request,
-  transaksiId: string,
-  items: NewDetail[],
-): Promise<void> => {
+const insertDetails = async (newRequest: () => sql.Request, transaksiId: string, items: NewDetail[]): Promise<void> => {
   for (const item of items) {
     await newRequest()
       .input('detail_id', sql.UniqueIdentifier, item.detail_id ?? null)
       .input('transaksi_id', sql.UniqueIdentifier, transaksiId)
       .input('produk_id', sql.UniqueIdentifier, item.produk_id)
       .input('jumlah', sql.Int, item.jumlah)
-      .input('harga_satuan', sql.Decimal(14, 2), item.harga_satuan)
-      .query(`
+      .input('harga_satuan', sql.Decimal(14, 2), item.harga_satuan).query(`
         INSERT INTO dbo.detail_transaksi (detail_id, transaksi_id, produk_id, jumlah, harga_satuan)
         VALUES (ISNULL(@detail_id, NEWID()), @transaksi_id, @produk_id, @jumlah, @harga_satuan)
       `);
@@ -160,8 +139,7 @@ export const insert = async (
     .input('konsumen', sql.NVarChar(150), h.nama_konsumen)
     .input('kedudukan', sql.VarChar(10), h.kedudukan_konsumen)
     .input('total', sql.Decimal(16, 2), h.total_harga)
-    .input('user_id', sql.UniqueIdentifier, h.dicatat_oleh)
-    .query<{ transaksi_id: string }>(`
+    .input('user_id', sql.UniqueIdentifier, h.dicatat_oleh).query<{ transaksi_id: string }>(`
       INSERT INTO dbo.transaksi (no_transaksi, tanggal, nama_konsumen, kedudukan_konsumen, total_harga, dicatat_oleh)
       OUTPUT INSERTED.transaksi_id
       VALUES (@no, CAST(@tanggal AS DATE), @konsumen, @kedudukan, @total, @user_id)
@@ -193,8 +171,7 @@ export const update = async (
     .input('tanggal', sql.VarChar(10), h.tanggal)
     .input('konsumen', sql.NVarChar(150), h.nama_konsumen)
     .input('kedudukan', sql.VarChar(10), h.kedudukan_konsumen)
-    .input('total', sql.Decimal(16, 2), h.total_harga)
-    .query(`
+    .input('total', sql.Decimal(16, 2), h.total_harga).query(`
       UPDATE dbo.transaksi
       SET no_transaksi = @no, tanggal = CAST(@tanggal AS DATE), nama_konsumen = @konsumen,
           kedudukan_konsumen = @kedudukan, total_harga = @total
@@ -212,9 +189,7 @@ export const update = async (
 /** Rincian per transaksi untuk tabel laporan (tidak dipaginasi). */
 export const listForPeriod = async (awal: string, akhir: string): Promise<RiwayatTransaksiRow[]> => {
   const req = await getRequest();
-  const r = await req
-    .input('awal', sql.VarChar(10), awal)
-    .input('akhir', sql.VarChar(10), akhir)
+  const r = await req.input('awal', sql.VarChar(10), awal).input('akhir', sql.VarChar(10), akhir)
     .query<RiwayatTransaksiRow>(`
       SELECT transaksi_id, no_transaksi, tanggal, nama_konsumen, kedudukan_konsumen,
              total_harga, waktu_pencatatan, pencatat, daftar_produk
@@ -246,4 +221,18 @@ export const rekap = async (
     nilai: Number(r.output.total_nilai ?? 0),
     perTanggal: r.recordset as unknown as { tanggal: Date; jumlah_transaksi: number; total_nilai: number }[],
   };
+};
+
+/**
+ * Simpan path nota (relatif terhadap UPLOAD_DIR) HANYA bila belum ada nota.
+ * Nota tidak bisa diganti: UPDATE dengan syarat nota_path IS NULL, jadi dua
+ * unggahan bersamaan pun hanya satu yang berhasil. true = tersimpan.
+ */
+export const setNotaPath = async (id: string, notaPath: string): Promise<boolean> => {
+  const req = await getRequest();
+  const r = await req
+    .input('id', sql.UniqueIdentifier, id)
+    .input('nota_path', sql.NVarChar(260), notaPath)
+    .query(`UPDATE dbo.transaksi SET nota_path = @nota_path WHERE transaksi_id = @id AND nota_path IS NULL`);
+  return (r.rowsAffected[0] ?? 0) > 0;
 };

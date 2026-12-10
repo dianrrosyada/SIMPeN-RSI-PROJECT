@@ -13,7 +13,7 @@ const errorResponse = (description: string, example?: { error_code: string; mess
   },
 });
 
-const PERAN = ['SUPERADMIN', 'ADMIN', 'USER'];
+const PERAN = ['SUPERADMIN', 'ADMIN', 'KASIR'];
 const uuid = { type: 'string', format: 'uuid' };
 const uang = { type: 'number', format: 'decimal', description: 'Rupiah, decimal(14,2), sudah termasuk pajak' };
 const tanggal = { type: 'string', format: 'date', example: '2026-11-13' };
@@ -27,7 +27,8 @@ const options: swaggerJsdoc.Options = {
       version: '1.0.0',
       description:
         'Sistem Informasi Manajemen Penjualan (SIMPeN) - CV. Barokah Media Globalindo.\n\n' +
-        '3 peran: **SUPERADMIN**, **ADMIN** (kelola data), **USER** (user general: hanya lihat informasi & laporan).\n\n' +
+        '3 peran: **SUPERADMIN** (pemilik, semua fitur), **ADMIN** (kelola pengguna & lihat daftar produk), ' +
+        '**KASIR** (semua fitur kecuali rekap & kelola pengguna).\n\n' +
         '**Cara mencoba:** (1) jalankan `POST /auth/login`, (2) salin `data.token`, ' +
         '(3) klik **Authorize** lalu tempel token, (4) coba endpoint lain.\n\n' +
         'Produk, transaksi, dan supply **tidak pernah dihapus**: `DELETE` selalu dijawab 405 `ERR-BIZ-01`.',
@@ -41,7 +42,8 @@ const options: swaggerJsdoc.Options = {
       { name: 'Price Histories', description: 'Histori perubahan harga — read-only, semua peran' },
       { name: 'Sales', description: 'Transaksi penjualan — baca: semua peran · tulis: SUPERADMIN & ADMIN' },
       { name: 'Supplies', description: 'Data supply — baca: semua peran · tulis: SUPERADMIN & ADMIN' },
-      { name: 'Reports', description: 'Rekap per periode — semua peran' },
+      { name: 'Reports', description: 'Rekap per periode — hanya SUPERADMIN' },
+      { name: 'Audit Log', description: 'Catatan audit (read-only) — hanya SUPERADMIN' },
     ],
     // Default: semua endpoint butuh JWT. Endpoint public menimpa dengan `security: []`.
     security: [{ bearerAuth: [] }],
@@ -54,9 +56,24 @@ const options: swaggerJsdoc.Options = {
         Page: { in: 'query', name: 'page', schema: { type: 'integer', default: 1, minimum: 1 } },
         PerPage: { in: 'query', name: 'per_page', schema: { type: 'integer', default: 15, minimum: 1, maximum: 100 } },
         TanggalAwal: { in: 'query', name: 'tanggal_awal', schema: tanggal, description: 'YYYY-MM-DD' },
-        TanggalAkhir: { in: 'query', name: 'tanggal_akhir', schema: tanggal, description: 'YYYY-MM-DD, harus ≥ tanggal_awal' },
-        TanggalAwalWajib: { in: 'query', name: 'tanggal_awal', required: true, schema: { ...tanggal, example: '2026-11-01' } },
-        TanggalAkhirWajib: { in: 'query', name: 'tanggal_akhir', required: true, schema: { ...tanggal, example: '2026-11-30' } },
+        TanggalAkhir: {
+          in: 'query',
+          name: 'tanggal_akhir',
+          schema: tanggal,
+          description: 'YYYY-MM-DD, harus ≥ tanggal_awal',
+        },
+        TanggalAwalWajib: {
+          in: 'query',
+          name: 'tanggal_awal',
+          required: true,
+          schema: { ...tanggal, example: '2026-11-01' },
+        },
+        TanggalAkhirWajib: {
+          in: 'query',
+          name: 'tanggal_akhir',
+          required: true,
+          schema: { ...tanggal, example: '2026-11-30' },
+        },
       },
       schemas: {
         ApiSuccess: {
@@ -144,7 +161,29 @@ const options: swaggerJsdoc.Options = {
             nama_produk: { type: 'string', example: 'Buku HET Kumer Kemendikdasmen SD - Matematika Kelas 1' },
             kategori: { type: 'string', example: 'Buku' },
             satuan: { type: 'string', example: 'eksemplar' },
-            harga_jual: { ...uang, example: 21700 },
+            harga_modal: {
+              ...uang,
+              nullable: true,
+              example: 17000,
+              description: 'Harga masuk (harga beli dari supplier)',
+            },
+            harga_jual: {
+              ...uang,
+              example: 21700,
+              description: 'Dihitung server: (harga masuk + operasional 5% + untung 10%) + PPN 11%',
+            },
+            rincian_harga: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                harga_modal: { ...uang, example: 17000 },
+                biaya_operasional: { ...uang, example: 850 },
+                untung: { ...uang, example: 1700 },
+                harga_sebelum_ppn: { ...uang, example: 19550 },
+                ppn: { ...uang, example: 2151 },
+                harga_jual: { ...uang, example: 21701 },
+              },
+            },
             status: { type: 'string', enum: ['AKTIF', 'NONAKTIF'] },
             created_at: waktu,
             updated_at: waktu,
@@ -152,12 +191,12 @@ const options: swaggerJsdoc.Options = {
         },
         ProductCreate: {
           type: 'object',
-          required: ['nama_produk', 'kategori', 'satuan', 'harga_jual', 'status'],
+          required: ['nama_produk', 'kategori', 'satuan', 'harga_modal', 'status'],
           properties: {
             nama_produk: { type: 'string', maxLength: 150, example: 'Pulpen Gel Hitam 0.5mm' },
             kategori: { type: 'string', maxLength: 50, example: 'ATK' },
             satuan: { type: 'string', maxLength: 30, example: 'pcs' },
-            harga_jual: { ...uang, minimum: 0, exclusiveMinimum: true, example: 3500 },
+            harga_modal: { ...uang, minimum: 0, exclusiveMinimum: true, example: 3000, description: 'Harga masuk' },
             status: { type: 'string', enum: ['AKTIF', 'NONAKTIF'], example: 'AKTIF' },
           },
         },
@@ -168,7 +207,13 @@ const options: swaggerJsdoc.Options = {
             nama_produk: { type: 'string', maxLength: 150 },
             kategori: { type: 'string', maxLength: 50 },
             satuan: { type: 'string', maxLength: 30 },
-            harga_jual: { ...uang, minimum: 0, exclusiveMinimum: true, example: 4000 },
+            harga_modal: {
+              ...uang,
+              minimum: 0,
+              exclusiveMinimum: true,
+              example: 3500,
+              description: 'Harga masuk baru',
+            },
           },
         },
         PriceHistory: {
@@ -179,6 +224,8 @@ const options: swaggerJsdoc.Options = {
             nama_produk: { type: 'string' },
             harga_lama: { ...uang, nullable: true, example: 3500, description: 'NULL untuk harga awal produk baru' },
             harga_baru: { ...uang, example: 4000 },
+            harga_modal_lama: { ...uang, nullable: true, example: 2700 },
+            harga_modal_baru: { ...uang, nullable: true, example: 3134 },
             waktu_perubahan: waktu,
             diubah_oleh: { type: 'string', example: 'Rina Wulandari', description: 'Nama pengguna pengubah' },
           },
@@ -201,7 +248,7 @@ const options: swaggerJsdoc.Options = {
           type: 'object',
           properties: {
             transaksi_id: uuid,
-            no_transaksi: { type: 'string', example: 'TRX-2026-11-0001' },
+            no_transaksi: { type: 'string', example: 'TRX-20261205-0001' },
             tanggal,
             nama_konsumen: { type: 'string', example: 'SD Negeri 1 Surakarta' },
             kedudukan_konsumen: { type: 'string', enum: ['PERORANGAN', 'KELOMPOK'] },
@@ -210,6 +257,7 @@ const options: swaggerJsdoc.Options = {
             waktu_pencatatan: waktu,
             dicatat_oleh: uuid,
             pencatat: { type: 'string', example: 'Rina Wulandari' },
+            nota_tipe: { type: 'string', nullable: true, enum: ['image/jpeg', 'image/png', 'application/pdf'] },
           },
         },
         SaleListItem: {
@@ -228,10 +276,11 @@ const options: swaggerJsdoc.Options = {
         },
         SaleCreate: {
           type: 'object',
-          required: ['no_transaksi', 'tanggal', 'nama_konsumen', 'kedudukan_konsumen', 'items'],
-          description: 'harga_satuan TIDAK dikirim: server memakai harga berlaku dan menghitung total.',
+          required: ['tanggal', 'nama_konsumen', 'kedudukan_konsumen', 'items'],
+          description:
+            'no_transaksi dan harga_satuan TIDAK dikirim: server membuat nomor (TRX-YYYYMMDD-0001; YYYYMMDD = tanggal pencatatan WIB, bukan tanggal transaksi), ' +
+            'memakai harga jual berlaku (sudah termasuk PPN), dan menghitung total.',
           properties: {
-            no_transaksi: { type: 'string', maxLength: 50, example: 'TRX-2026-11-0001' },
             tanggal,
             nama_konsumen: { type: 'string', maxLength: 150, example: 'SD Negeri 1 Surakarta' },
             kedudukan_konsumen: { type: 'string', enum: ['PERORANGAN', 'KELOMPOK'], example: 'KELOMPOK' },
@@ -255,7 +304,6 @@ const options: swaggerJsdoc.Options = {
             'Semua opsional. Jika `items` dikirim, menggantikan seluruh item lama (min 1). ' +
             'Item dengan detail_id & produk_id sama mempertahankan harga_satuan lama (BR-23).',
           properties: {
-            no_transaksi: { type: 'string', maxLength: 50 },
             tanggal,
             nama_konsumen: { type: 'string', maxLength: 150 },
             kedudukan_konsumen: { type: 'string', enum: ['PERORANGAN', 'KELOMPOK'] },
@@ -284,7 +332,7 @@ const options: swaggerJsdoc.Options = {
             nama_produk: { type: 'string' },
             satuan: { type: 'string', example: 'eksemplar' },
             jumlah: { type: 'integer', example: 100 },
-            harga_beli_satuan: { ...uang, example: 18000 },
+            harga_beli_satuan: { ...uang, example: 18000, description: 'Harga masuk produk saat supply dicatat' },
             subtotal: { ...uang, example: 1800000 },
           },
         },
@@ -292,7 +340,7 @@ const options: swaggerJsdoc.Options = {
           type: 'object',
           properties: {
             supply_id: uuid,
-            no_supply: { type: 'string', example: 'SUP-2026-11-0001' },
+            no_supply: { type: 'string', example: 'SUP-20261205-0001' },
             tanggal,
             nama_supplier: { type: 'string', example: 'PT Penerbit Nusantara' },
             items: { type: 'array', items: { $ref: '#/components/schemas/SupplyItem' } },
@@ -300,6 +348,7 @@ const options: swaggerJsdoc.Options = {
             waktu_pencatatan: waktu,
             dicatat_oleh: uuid,
             pencatat: { type: 'string' },
+            nota_tipe: { type: 'string', nullable: true, enum: ['image/jpeg', 'image/png', 'application/pdf'] },
           },
         },
         SupplyListItem: {
@@ -317,10 +366,11 @@ const options: swaggerJsdoc.Options = {
         },
         SupplyCreate: {
           type: 'object',
-          required: ['no_supply', 'tanggal', 'nama_supplier', 'items'],
-          description: 'Total = Σ jumlah × harga_beli_satuan dihitung server.',
+          required: ['tanggal', 'nama_supplier', 'items'],
+          description:
+            'no_supply dan harga_beli_satuan TIDAK dikirim: server membuat nomor (SUP-YYYYMMDD-0001; YYYYMMDD = tanggal pencatatan WIB), ' +
+            'memakai harga masuk produk di Daftar Produk sebagai harga beli, dan menghitung total.',
           properties: {
-            no_supply: { type: 'string', maxLength: 50, example: 'SUP-2026-11-0001' },
             tanggal,
             nama_supplier: { type: 'string', maxLength: 150, example: 'PT Penerbit Nusantara' },
             items: {
@@ -328,11 +378,10 @@ const options: swaggerJsdoc.Options = {
               minItems: 1,
               items: {
                 type: 'object',
-                required: ['produk_id', 'jumlah', 'harga_beli_satuan'],
+                required: ['produk_id', 'jumlah'],
                 properties: {
                   produk_id: { ...uuid, example: 'FD29C435-ED03-550B-9611-31C9ED1FBCB5' },
                   jumlah: { type: 'integer', minimum: 1, example: 100 },
-                  harga_beli_satuan: { ...uang, example: 18000 },
                 },
               },
             },
@@ -342,7 +391,6 @@ const options: swaggerJsdoc.Options = {
           type: 'object',
           description: 'Semua opsional. Jika `items` dikirim, menggantikan seluruh item lama (min 1).',
           properties: {
-            no_supply: { type: 'string', maxLength: 50 },
             tanggal,
             nama_supplier: { type: 'string', maxLength: 150 },
             items: {
@@ -350,12 +398,11 @@ const options: swaggerJsdoc.Options = {
               minItems: 1,
               items: {
                 type: 'object',
-                required: ['produk_id', 'jumlah', 'harga_beli_satuan'],
+                required: ['produk_id', 'jumlah'],
                 properties: {
-                  detail_id: uuid,
+                  detail_id: { ...uuid, description: 'Isi untuk item lama (harga beli lama dipertahankan)' },
                   produk_id: uuid,
                   jumlah: { type: 'integer', minimum: 1 },
-                  harga_beli_satuan: uang,
                 },
               },
             },

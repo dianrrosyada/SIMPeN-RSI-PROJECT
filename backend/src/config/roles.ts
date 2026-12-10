@@ -1,48 +1,78 @@
 import { Peran } from '../types';
 
 /**
- * Pemetaan peran TSD -> peran proyek ini:
- *   TSD "ADMIN"   (kelola data + informasi)  -> SUPERADMIN dan ADMIN
- *   TSD "PEMILIK" (hanya informasi/laporan)  -> USER (user general)
- * Tambahan: SUPERADMIN satu-satunya yang boleh mengelola akun ADMIN/SUPERADMIN.
+ * Hanya 3 peran (koreksi dosen no. 1 & 2):
+ *   SUPERADMIN (pemilik) : semua fitur
+ *   ADMIN                : hanya Kelola Pengguna dan Daftar Produk (lihat)
+ *   KASIR                : semua fitur KECUALI Rekap dan Kelola Pengguna
+ *
+ * Menyembunyikan menu di frontend BUKAN kontrol keamanan; setiap endpoint
+ * tetap memakai authorize(...) dengan daftar di bawah ini.
  */
 
-/** Peran yang boleh MENULIS data (produk, transaksi, supply). Dipakai: authorize(...PENGELOLA_DATA). */
-export const PENGELOLA_DATA: Peran[] = ['SUPERADMIN', 'ADMIN'];
+/** Semua peran yang sudah login. */
+export const SEMUA_PERAN: Peran[] = ['SUPERADMIN', 'ADMIN', 'KASIR'];
 
-/** Semua peran yang sudah login (endpoint baca / informasi). */
-export const SEMUA_PERAN: Peran[] = ['SUPERADMIN', 'ADMIN', 'USER'];
+/** Lihat Daftar Produk (termasuk kategori & aturan harga). */
+export const LIHAT_PRODUK: Peran[] = ['SUPERADMIN', 'ADMIN', 'KASIR'];
 
-const MENU_INFORMASI = [
-  'produk',
-  'riwayat-transaksi',
-  'riwayat-supply',
-  'histori-harga',
-  'laporan-penjualan',
-  'laporan-supply',
-];
+/** Kelola Data Produk (tambah, ubah harga masuk, nonaktifkan) + Histori Harga. */
+export const KELOLA_PRODUK: Peran[] = ['SUPERADMIN', 'KASIR'];
 
-const MENU_KELOLA_DATA = ['kelola-produk', 'catat-transaksi', 'catat-supply'];
+/** Catat, koreksi, lihat riwayat penjualan & supply, serta upload/lihat nota. */
+export const AKSES_TRANSAKSI: Peran[] = ['SUPERADMIN', 'KASIR'];
+
+/** Rekap penjualan & supply: hanya pemilik. */
+export const AKSES_REKAP: Peran[] = ['SUPERADMIN'];
+
+/** Halaman Audit Log (read-only): hanya pemilik. */
+export const AKSES_AUDIT: Peran[] = ['SUPERADMIN'];
+
+/** Kelola Pengguna. */
+export const AKSES_PENGGUNA: Peran[] = ['SUPERADMIN', 'ADMIN'];
 
 /**
  * Daftar menu per peran, dikirim di POST /auth/login dan GET /auth/me
- * supaya frontend tahu menu apa yang ditampilkan (menyembunyikan menu
- * BUKAN kontrol keamanan; API tetap menegakkan authorize).
+ * supaya frontend tahu menu apa yang ditampilkan.
  */
 export const MENU_BY_ROLE: Record<Peran, string[]> = {
-  SUPERADMIN: ['dashboard', 'manajemen-pengguna', ...MENU_KELOLA_DATA, ...MENU_INFORMASI, 'akun'],
-  ADMIN: ['dashboard', 'manajemen-pengguna', ...MENU_KELOLA_DATA, ...MENU_INFORMASI, 'akun'],
-  USER: ['dashboard', ...MENU_INFORMASI, 'akun'],
+  SUPERADMIN: [
+    'dashboard',
+    'produk',
+    'kelola-produk',
+    'histori-harga',
+    'catat-transaksi',
+    'catat-supply',
+    'riwayat-transaksi',
+    'riwayat-supply',
+    'laporan-penjualan',
+    'laporan-supply',
+    'manajemen-pengguna',
+    'audit-log',
+    'akun',
+  ],
+  ADMIN: ['dashboard', 'produk', 'manajemen-pengguna', 'akun'],
+  KASIR: [
+    'dashboard',
+    'produk',
+    'kelola-produk',
+    'histori-harga',
+    'catat-transaksi',
+    'catat-supply',
+    'riwayat-transaksi',
+    'riwayat-supply',
+    'akun',
+  ],
 };
 
 /**
  * Siapa boleh mengelola akun dengan peran target tertentu:
  * - SUPERADMIN : semua peran
- * - ADMIN      : hanya akun USER
- * - USER       : tidak bisa mengelola akun lain
+ * - ADMIN      : hanya akun KASIR
+ * - KASIR       : tidak bisa mengelola akun lain
  */
 export const canManage = (actor: Peran, target: Peran): boolean => {
   if (actor === 'SUPERADMIN') return true;
-  if (actor === 'ADMIN') return target === 'USER';
+  if (actor === 'ADMIN') return target === 'KASIR';
   return false;
 };
