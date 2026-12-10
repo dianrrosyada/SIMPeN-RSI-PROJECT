@@ -48,6 +48,8 @@ Buka SSMS dengan login admin/sa, lalu jalankan berurutan:
 4. `database/04-migrasi-perbaikan.sql` — menambah tabel `nomor_urut` dan `migrasi04_harga_lama` (cadangan
    untuk rollback), function `fn_hitung_harga_jual`, SP `sp_nomor_berikutnya`, kolom harga masuk & nota,
    peran KASIR, pengaman produk kembar, dan aksi audit koreksi.
+5. `database/05-rapikan-akun.sql` — menghapus akun lama `superadmin@simpen.test` dan mengganti nama akun
+   pemilik menjadi Mujazin, sehingga hanya ada 3 pengguna. Jalankan sekali setelah langkah 4.
    Jalankan lagi setiap kali habis menjalankan ulang `03-seed.sql`. Pembatalnya: `04-rollback-perbaikan.sql`.
 
 ### 2. Backend
@@ -81,7 +83,7 @@ Hanya untuk data contoh lokal. Jangan dipakai di VPS.
 
 | Email | Password | Peran |
 |---|---|---|
-| `pemilik@simpen.test` | `Pemilik123` | Superadmin (pemilik) |
+| `pemilik@simpen.test` | `Pemilik123` | Superadmin (Mujazin, pemilik) |
 | `admin@simpen.test` | `Admin123` | Admin |
 | `kasir@simpen.test` | `Kasir123` | Kasir |
 

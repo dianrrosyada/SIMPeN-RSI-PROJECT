@@ -12,7 +12,7 @@ import type { AuthUser, Peran } from '../types';
  */
 
 export const roleLabels: Record<Peran, string> = {
-  SUPERADMIN: 'Superadmin (Pemilik)',
+  SUPERADMIN: 'Superadmin',
   ADMIN: 'Admin',
   KASIR: 'Kasir',
 };

@@ -39,7 +39,7 @@ import type { Kedudukan, Product, Sale, SaleInput, Supply, SupplyInput } from '.
  * Supply    : nama produk diketik dengan saran produk terdaftar; harga beli TIDAK
  *             diisi pengguna, diambil dari harga masuk produk di Daftar Produk
  *             (ikut berubah bila harga masuk diubah di Kelola Data Produk).
- * Nomor transaksi/supply dibuat otomatis oleh backend. Nota (JPG/PNG/PDF,
+ * Nomor transaksi/supply dibuat otomatis oleh backend dan tidak ditampilkan di form. Nota (JPG/PNG/PDF,
  * maks. 2 MB) boleh dilampirkan dan diunggah setelah data tersimpan.
  * Nota sekali unggah: bila sudah ada, form koreksi hanya menampilkan tombol lihat.
  */
@@ -113,8 +113,6 @@ const copy = {
     title: 'Catat Transaksi Penjualan',
     titleKoreksi: 'Koreksi Transaksi Penjualan',
     subtitle: 'Harga mengikuti harga jual produk saat ini (sudah termasuk operasional, untung, dan PPN 11%)',
-    nomorLabel: 'No. transaksi',
-    nomorContoh: 'TRX-YYYYMMDD-0001',
     pihakLabel: 'Nama konsumen',
     pihakField: 'nama_konsumen',
     simpan: 'Simpan transaksi',
@@ -129,8 +127,6 @@ const copy = {
     title: 'Catat Data Supply',
     titleKoreksi: 'Koreksi Data Supply',
     subtitle: 'Catat barang masuk dari supplier. Harga beli otomatis mengikuti harga masuk di Daftar Produk.',
-    nomorLabel: 'No. supply',
-    nomorContoh: 'SUP-YYYYMMDD-0001',
     pihakLabel: 'Nama supplier',
     pihakField: 'nama_supplier',
     simpan: 'Simpan supply',
@@ -172,7 +168,6 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
   const sale = kind === 'penjualan' ? (initial as Sale | null) : null;
   const supply = kind === 'supply' ? (initial as Supply | null) : null;
 
-  const nomor = sale?.no_transaksi ?? supply?.no_supply ?? '';
   const [tanggal, setTanggal] = useState(initial?.tanggal ?? todayIso());
   const [pihak, setPihak] = useState(sale?.nama_konsumen ?? supply?.nama_supplier ?? '');
   const [kedudukan, setKedudukan] = useState<Kedudukan | ''>(sale?.kedudukan_konsumen ?? 'PERORANGAN');
@@ -402,20 +397,6 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
 
       <form onSubmit={handleSubmit} noValidate className={`${cardBase} px-5 py-6 sm:px-8 sm:py-7`}>
         <div className={`grid gap-x-7 gap-y-5 md:grid-cols-3`}>
-          <FormField id="nomor" label={text.nomorLabel} hint={
-              isEdit
-                ? 'Nomor tidak dapat diubah, walau tanggal dikoreksi'
-                : `Dibuat otomatis saat disimpan, format ${text.nomorContoh} (tanggal pencatatan)`
-            }>
-            <input
-              id="nomor"
-              className={`${inputClass(false)} font-bold tabular`}
-              value={isEdit ? nomor : ''}
-              placeholder="Dibuat otomatis"
-              readOnly
-              disabled
-            />
-          </FormField>
           <FormField id="tanggal" label="Tanggal" error={errors.tanggal} required>
             <input
               {...fieldA11y('tanggal', errors.tanggal)}
