@@ -2,13 +2,9 @@ node_modules/
 dist/
 .env
 .env.local
-frontend/.env.example
-backend/.env.example
 *.log
 .DS_Store
 .vs/
 .vscode/*
 !.vscode/extensions.json
 .idea
-database/01-create-database-and-user.sql
-database/04-rollback-perbaikan.sql

@@ -45,7 +45,7 @@ router.get('/', getAccount);
  *           schema:
  *             type: object
  *             properties:
- *               nama_lengkap: { type: string, maxLength: 100, example: Budi Santoso }
+ *               nama_lengkap: { type: string, maxLength: 100, example: Mujazin }
  *               email: { type: string, format: email, maxLength: 100, example: budi.santoso@simpen.test }
  *               password_lama: { type: string, example: User12345 }
  *               password_baru: { type: string, minLength: 8, example: Baru12345 }
