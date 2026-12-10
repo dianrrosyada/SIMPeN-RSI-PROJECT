@@ -6,7 +6,7 @@
             belasan baris. Riwayat harga mengikuti jumlah produk karena
             setiap produk punya catatan harga awal.
    Akun   : hanya 3 peran, satu akun per peran
-            pemilik@simpen.test    / Pemilik123    (SUPERADMIN, Budi Santoso - pemilik)
+            pemilik@simpen.test    / Pemilik123    (SUPERADMIN, Mujazin - pemilik)
             admin@simpen.test      / Admin123      (ADMIN, Rina Wulandari)
             kasir@simpen.test      / Kasir123      (KASIR, Sari Lestari)
             Password ini HANYA untuk data contoh lokal. Jangan pakai di VPS/production.
@@ -71,10 +71,10 @@ UPDATE dbo.users SET nama_lengkap = N'Rina Wulandari', email = N'admin@simpen.te
 IF @@ROWCOUNT = 0
   INSERT INTO dbo.users (user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at)
   VALUES ('A1000000-0000-4000-8000-000000000001', N'Rina Wulandari', N'admin@simpen.test', '$2b$12$VDrW1i/0zSzfNn/7BRQqXOjfgzUIFM8b.BhfyMzy/oNSqA4olxw3q', 'ADMIN', 1, '2026-11-06T13:17:27.000', '2026-01-05T08:00:00.000');
-UPDATE dbo.users SET nama_lengkap = N'Budi Santoso', email = N'pemilik@simpen.test', password_hash = '$2b$12$yA0uXBiXUDAQBT0JzjXVz.drnk0nxf41X6Vnc9562/w0HIVLwEuN2', peran = 'SUPERADMIN', is_active = 1 WHERE user_id = 'A1000000-0000-4000-8000-000000000002';
+UPDATE dbo.users SET nama_lengkap = N'Mujazin', email = N'pemilik@simpen.test', password_hash = '$2b$12$yA0uXBiXUDAQBT0JzjXVz.drnk0nxf41X6Vnc9562/w0HIVLwEuN2', peran = 'SUPERADMIN', is_active = 1 WHERE user_id = 'A1000000-0000-4000-8000-000000000002';
 IF @@ROWCOUNT = 0
   INSERT INTO dbo.users (user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at)
-  VALUES ('A1000000-0000-4000-8000-000000000002', N'Budi Santoso', N'pemilik@simpen.test', '$2b$12$yA0uXBiXUDAQBT0JzjXVz.drnk0nxf41X6Vnc9562/w0HIVLwEuN2', 'SUPERADMIN', 1, '2026-11-09T18:06:28.000', '2026-01-05T08:05:00.000');
+  VALUES ('A1000000-0000-4000-8000-000000000002', N'Mujazin', N'pemilik@simpen.test', '$2b$12$yA0uXBiXUDAQBT0JzjXVz.drnk0nxf41X6Vnc9562/w0HIVLwEuN2', 'SUPERADMIN', 1, '2026-11-09T18:06:28.000', '2026-01-05T08:05:00.000');
 UPDATE dbo.users SET nama_lengkap = N'Sari Lestari', email = N'kasir@simpen.test', password_hash = '$2b$12$55bnh4TgwjwgTX5oGxngl.utG/EEGvzw4leIpYhkuFqe2q7U7KKPW', peran = 'KASIR', is_active = 1 WHERE user_id = 'A1000000-0000-4000-8000-000000000003';
 IF @@ROWCOUNT = 0
   INSERT INTO dbo.users (user_id, nama_lengkap, email, password_hash, peran, is_active, last_login_at, created_at)
