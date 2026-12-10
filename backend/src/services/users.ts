@@ -6,12 +6,7 @@ import { recordAudit } from './audit';
 import { Errors } from '../utils/appError';
 import { sameId, toPublicUser } from '../utils/format';
 import { AuthUser, PageMeta, RequestContext, UserRow } from '../types';
-import {
-  CreateUserInput,
-  ListUsersQuery,
-  UpdateStatusInput,
-  UpdateUserInput,
-} from '../schemas/users';
+import { CreateUserInput, ListUsersQuery, UpdateStatusInput, UpdateUserInput } from '../schemas/users';
 
 /** Ambil target + pastikan aktor berhak mengelola peran target. */
 const loadManageable = async (actor: AuthUser, id: string): Promise<UserRow> => {
@@ -25,8 +20,8 @@ export const listUsers = async (
   actor: AuthUser,
   query: ListUsersQuery,
 ): Promise<{ data: ReturnType<typeof toPublicUser>[]; meta: PageMeta }> => {
-  // ADMIN hanya melihat akun USER; SUPERADMIN melihat semua (boleh filter peran).
-  const peran = actor.peran === 'ADMIN' ? 'USER' : query.peran;
+  // ADMIN hanya melihat akun KASIR; SUPERADMIN melihat semua (boleh filter peran).
+  const peran = actor.peran === 'ADMIN' ? 'KASIR' : query.peran;
   const { rows, total } = await usersRepo.list({
     q: query.q || undefined,
     peran,
@@ -45,8 +40,7 @@ export const listUsers = async (
   };
 };
 
-export const getUser = async (actor: AuthUser, id: string) =>
-  toPublicUser(await loadManageable(actor, id));
+export const getUser = async (actor: AuthUser, id: string) => toPublicUser(await loadManageable(actor, id));
 
 export const createUser = async (actor: AuthUser, input: CreateUserInput, ctx: RequestContext) => {
   if (!canManage(actor.peran, input.peran)) throw Errors.forbidden();
@@ -65,16 +59,13 @@ export const createUser = async (actor: AuthUser, input: CreateUserInput, ctx: R
     action: 'USER_CREATED',
     endpoint: ctx.endpoint,
     ip: ctx.ip,
+    dataId: user.user_id,
+    keterangan: `${user.email} · peran ${user.peran}`,
   });
   return toPublicUser(user);
 };
 
-export const updateUser = async (
-  actor: AuthUser,
-  id: string,
-  input: UpdateUserInput,
-  ctx: RequestContext,
-) => {
+export const updateUser = async (actor: AuthUser, id: string, input: UpdateUserInput, ctx: RequestContext) => {
   const target = await loadManageable(actor, id);
   const changes: usersRepo.UserChanges = {};
 
@@ -108,16 +99,22 @@ export const updateUser = async (
     action: 'USER_UPDATED',
     endpoint: ctx.endpoint,
     ip: ctx.ip,
+    dataId: target.user_id,
+    keterangan: `${target.email} · diubah: ${
+      [
+        changes.nama_lengkap !== undefined && 'nama',
+        changes.email !== undefined && `email → ${changes.email}`,
+        changes.peran !== undefined && `peran ${target.peran} → ${changes.peran}`,
+        changes.password_hash !== undefined && 'kata sandi',
+      ]
+        .filter(Boolean)
+        .join(', ') || 'tanpa perubahan'
+    }`,
   });
   return toPublicUser(updated);
 };
 
-export const setUserStatus = async (
-  actor: AuthUser,
-  id: string,
-  input: UpdateStatusInput,
-  ctx: RequestContext,
-) => {
+export const setUserStatus = async (actor: AuthUser, id: string, input: UpdateStatusInput, ctx: RequestContext) => {
   const target = await loadManageable(actor, id);
   const active = input.status === 'AKTIF';
 
@@ -134,6 +131,8 @@ export const setUserStatus = async (
     action: 'USER_STATUS_CHANGED',
     endpoint: ctx.endpoint,
     ip: ctx.ip,
+    dataId: target.user_id,
+    keterangan: `${target.email} · ${target.is_active ? 'AKTIF' : 'NONAKTIF'} → ${input.status}`,
   });
   return toPublicUser(updated);
 };

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_JUMLAH, MSG_JUMLAH_BESAR } from '../domain/Pencatatan';
 
 export const MSG_PASSWORD_CONFIRM =
   'Kata sandi minimal 8 karakter berisi huruf dan angka, dan harus sama dengan konfirmasi.';
@@ -21,15 +22,13 @@ export const emailField = requiredString('Email', 100).email(MSG_EMAIL).toLowerC
 
 /** Min 8 karakter, minimal 1 huruf dan 1 angka (ERR-VAL-06). */
 export const strongPassword = (message: string) =>
-  z
-    .string({ required_error: message, invalid_type_error: message })
-    .superRefine((val, ctx) => {
-      if (val.length < 8 || !/[A-Za-z]/.test(val) || !/\d/.test(val)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message, params: { code: 'ERR-VAL-06' } });
-      }
-    });
+  z.string({ required_error: message, invalid_type_error: message }).superRefine((val, ctx) => {
+    if (val.length < 8 || !/[A-Za-z]/.test(val) || !/\d/.test(val)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message, params: { code: 'ERR-VAL-06' } });
+    }
+  });
 
-export const pesanPeran = 'Peran harus SUPERADMIN, ADMIN, atau USER.';
+export const pesanPeran = 'Peran harus SUPERADMIN, ADMIN, atau KASIR.';
 
 // ---------------------------------------------------------------------------
 // Dipakai modul produk, transaksi, supply, histori harga, dan laporan.
@@ -82,15 +81,26 @@ export const dateField = (label: string) => {
     });
 };
 
+/** Tanggal hari ini menurut waktu Jakarta (WIB, UTC+7), format YYYY-MM-DD. */
+export const todayJakarta = (now: Date = new Date()): string =>
+  new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+export const MSG_TANGGAL_DEPAN = 'Tanggal tidak boleh lebih dari hari ini.';
+
+/** Tanggal transaksi/supply: tidak boleh setelah hari ini (WIB). Tanggal lama tetap boleh. */
+export const transactionDate = (label: string) =>
+  dateField(label).superRefine((v, ctx) => {
+    if (v > todayJakarta()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: MSG_TANGGAL_DEPAN, params: { code: 'ERR-VAL-05' } });
+    }
+  });
+
 /** Tanggal opsional untuk filter; string kosong dianggap tidak diisi. */
 export const optionalDate = (label: string) =>
   z.preprocess((v) => (v === '' ? undefined : v), dateField(label).optional());
 
 /** Tambahkan cek tanggal_awal <= tanggal_akhir (ERR-VAL-05). */
-export const refinePeriod = (
-  d: { tanggal_awal?: string; tanggal_akhir?: string },
-  ctx: z.RefinementCtx,
-): void => {
+export const refinePeriod = (d: { tanggal_awal?: string; tanggal_akhir?: string }, ctx: z.RefinementCtx): void => {
   if (d.tanggal_awal && d.tanggal_akhir && d.tanggal_awal > d.tanggal_akhir) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -126,6 +136,10 @@ export const positiveInt = (label: string) => {
       params: { code: 'ERR-VAL-02' },
     });
 };
+
+/** Jumlah per baris barang: bilangan bulat 1 s.d. 100.000. */
+export const itemQuantity = (label: string) =>
+  positiveInt(label).refine((v) => v <= MAX_JUMLAH, { message: MSG_JUMLAH_BESAR, params: { code: 'ERR-VAL-02' } });
 
 /** produk_id pada item: harus UUID; selain itu dianggap produk tidak terdaftar (ERR-VAL-04). */
 export const produkIdField = z

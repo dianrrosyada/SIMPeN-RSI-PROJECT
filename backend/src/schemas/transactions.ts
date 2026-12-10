@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import {
   dateField,
+  transactionDate,
   optionalDate,
   optionalSearch,
   optionalUuid,
   pageFields,
-  positiveInt,
-  positiveMoney,
+  itemQuantity,
   produkIdField,
   refinePeriod,
   requiredString,
@@ -34,12 +34,12 @@ const kedudukan = z.enum(['PERORANGAN', 'KELOMPOK'], {
 const saleItem = z.object({
   detail_id: optionalUuid,
   produk_id: produkIdField,
-  jumlah: positiveInt('Jumlah'),
+  jumlah: itemQuantity('Jumlah'),
 });
 
+// No. transaksi tidak diisi pengguna: dibuat server (TRX-YYYYMMDD-0001, YYYYMMDD = tanggal pencatatan).
 export const createSaleSchema = z.object({
-  no_transaksi: requiredString('No. Transaksi', 50),
-  tanggal: dateField('Tanggal'),
+  tanggal: transactionDate('Tanggal'),
   nama_konsumen: requiredString('Nama Konsumen', 150),
   kedudukan_konsumen: kedudukan,
   items: itemsArray(saleItem.omit({ detail_id: true })),
@@ -47,8 +47,7 @@ export const createSaleSchema = z.object({
 
 export const updateSaleSchema = z
   .object({
-    no_transaksi: requiredString('No. Transaksi', 50).optional(),
-    tanggal: dateField('Tanggal').optional(),
+    tanggal: transactionDate('Tanggal').optional(),
     nama_konsumen: requiredString('Nama Konsumen', 150).optional(),
     kedudukan_konsumen: kedudukan.optional(),
     items: itemsArray(saleItem).optional(),
@@ -72,24 +71,23 @@ export const listSalesQuerySchema = z
   .superRefine(refinePeriod);
 
 // --------------------------------------------------------------- supplies
+// Harga beli tidak dikirim: diambil dari harga masuk produk di Daftar Produk.
 const supplyItem = z.object({
   detail_id: optionalUuid,
   produk_id: produkIdField,
-  jumlah: positiveInt('Jumlah'),
-  harga_beli_satuan: positiveMoney('Harga Beli'),
+  jumlah: itemQuantity('Jumlah'),
 });
 
+// No. supply dibuat server (SUP-YYYYMMDD-0001, YYYYMMDD = tanggal pencatatan).
 export const createSupplySchema = z.object({
-  no_supply: requiredString('No. Supply', 50),
-  tanggal: dateField('Tanggal'),
+  tanggal: transactionDate('Tanggal'),
   nama_supplier: requiredString('Nama Supplier', 150),
   items: itemsArray(supplyItem.omit({ detail_id: true })),
 });
 
 export const updateSupplySchema = z
   .object({
-    no_supply: requiredString('No. Supply', 50).optional(),
-    tanggal: dateField('Tanggal').optional(),
+    tanggal: transactionDate('Tanggal').optional(),
     nama_supplier: requiredString('Nama Supplier', 150).optional(),
     items: itemsArray(supplyItem).optional(),
   })

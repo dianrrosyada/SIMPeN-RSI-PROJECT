@@ -56,18 +56,12 @@ export class ValidationError extends AppError {
 }
 
 export const Errors = {
-  unauthenticated: () =>
-    new AppError(401, 'ERR-AUTH-01', 'Silakan masuk terlebih dahulu untuk membuka halaman ini.'),
-  invalidCredentials: () =>
-    new AppError(401, 'ERR-AUTH-02', 'Email atau kata sandi salah.'),
-  forbidden: () =>
-    new AppError(403, 'ERR-AUTH-03', 'Anda tidak memiliki izin untuk mengakses ini.'),
-  sessionExpired: () =>
-    new AppError(401, 'ERR-AUTH-04', 'Sesi Anda telah berakhir. Silakan masuk kembali.'),
-  wrongOldPassword: () =>
-    new AppError(422, 'ERR-AUTH-05', 'Kata sandi lama tidak sesuai.'),
-  emailTaken: () =>
-    new AppError(409, 'ERR-VAL-07', 'Email sudah digunakan oleh akun lain. Gunakan email lain.'),
+  unauthenticated: () => new AppError(401, 'ERR-AUTH-01', 'Silakan masuk terlebih dahulu untuk membuka halaman ini.'),
+  invalidCredentials: () => new AppError(401, 'ERR-AUTH-02', 'Email atau kata sandi salah.'),
+  forbidden: () => new AppError(403, 'ERR-AUTH-03', 'Anda tidak memiliki izin untuk mengakses ini.'),
+  sessionExpired: () => new AppError(401, 'ERR-AUTH-04', 'Sesi Anda telah berakhir. Silakan masuk kembali.'),
+  wrongOldPassword: () => new AppError(422, 'ERR-AUTH-05', 'Kata sandi lama tidak sesuai.'),
+  emailTaken: () => new AppError(409, 'ERR-VAL-07', 'Email sudah digunakan oleh akun lain. Gunakan email lain.'),
   numberTaken: (jenis: 'transaksi' | 'supply') =>
     new AppError(409, 'ERR-VAL-03', `Nomor ${jenis} sudah digunakan. Gunakan nomor lain.`, [
       { field: jenis === 'transaksi' ? 'no_transaksi' : 'no_supply', message: `Nomor ${jenis} sudah digunakan.` },
@@ -79,12 +73,47 @@ export const Errors = {
       'Produk ini sudah tidak tersedia. Pilih produk lain.',
       fields.map((field) => ({ field, message: 'Produk ini sudah tidak tersedia. Pilih produk lain.' })),
     ),
+  /** Supply: produk belum punya harga masuk di Daftar Produk. */
+  hargaMasukKosong: (fields: string[]) =>
+    new ValidationError(
+      'ERR-VAL-10',
+      'Harga masuk produk belum diisi. Isi dulu di Kelola Data Produk.',
+      fields.map((field) => ({ field, message: 'Harga masuk produk belum diisi. Isi dulu di Kelola Data Produk.' })),
+    ),
+  /** Nama + satuan produk sudah dipakai produk lain (tanpa membedakan huruf besar-kecil). */
+  productDuplicate: (nama?: string, satuan?: string) => {
+    const message =
+      nama && satuan
+        ? `Produk "${nama}" dengan satuan "${satuan}" sudah terdaftar. Ubah nama/satuan, atau edit produk yang sudah ada.`
+        : 'Produk dengan nama dan satuan yang sama sudah terdaftar. Ubah nama/satuan, atau edit produk yang sudah ada.';
+    return new AppError(409, 'ERR-VAL-11', message, [{ field: 'nama_produk', message }]);
+  },
   notFound: () => new NotFoundError(),
   cannotDelete: () => new AppError(405, 'ERR-BIZ-01', 'Data tidak dapat dihapus.'),
   /** Tambahan di luar TSD: aturan bisnis user management. */
   selfProtection: (message: string) => new AppError(409, 'ERR-BIZ-02', message),
-  saveFailed: () =>
-    new AppError(500, 'ERR-SYS-01', 'Data gagal disimpan. Silakan coba lagi.'),
+  notaInvalid: () =>
+    new ValidationError('ERR-VAL-08', 'File nota harus berupa JPG, PNG, atau PDF.', [
+      { field: 'nota', message: 'File nota harus berupa JPG, PNG, atau PDF.' },
+    ]),
+  notaTooLarge: () =>
+    new ValidationError('ERR-VAL-09', 'Ukuran file nota maksimal 2 MB.', [
+      { field: 'nota', message: 'Ukuran file nota maksimal 2 MB.' },
+    ]),
+  notaRequired: () =>
+    new ValidationError('ERR-VAL-01', 'Pilih file nota terlebih dahulu.', [
+      { field: 'nota', message: 'Pilih file nota terlebih dahulu.' },
+    ]),
+  /** Nota bersifat sekali unggah: setelah ada, tidak bisa diganti. */
+  notaLocked: () =>
+    new AppError(409, 'ERR-BIZ-04', 'Nota sudah diunggah dan tidak dapat diganti.', [
+      { field: 'nota', message: 'Nota sudah diunggah dan tidak dapat diganti.' },
+    ]),
+  notaNotFound: () => new AppError(404, 'ERR-DATA-01', 'Nota belum diunggah.'),
+  /** Terlalu banyak percobaan login gagal (batas 5 kali per 15 menit). */
+  tooManyLogins: (menit: number) =>
+    new AppError(429, 'ERR-AUTH-06', `Terlalu banyak percobaan masuk yang gagal. Coba lagi dalam ${menit} menit.`),
+  saveFailed: () => new AppError(500, 'ERR-SYS-01', 'Data gagal disimpan. Silakan coba lagi.'),
   dbUnavailable: () =>
     new AppError(503, 'ERR-SYS-02', 'Sistem sedang tidak dapat diakses. Silakan coba beberapa saat lagi.'),
 };

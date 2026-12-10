@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { listPriceHistories } from '../controllers/priceHistories';
 import { authorize } from '../middleware/authorize';
-import { SEMUA_PERAN } from '../config/roles';
+import { KELOLA_PRODUK } from '../config/roles';
 
 // Sudah dipasang di belakang `authenticate` pada routes/index.ts.
 const router = Router();
@@ -10,7 +10,7 @@ const router = Router();
  * @swagger
  * /price-histories:
  *   get:
- *     summary: Histori perubahan harga per barang (semua peran, read-only)
+ *     summary: Histori perubahan harga per barang (SUPERADMIN, KASIR; read-only)
  *     description: |
  *       Urut terbaru di atas; nama produk termasuk produk NONAKTIF.
  *       Hasil kosong tetap 200 dengan data [] dan pesan 'Belum ada perubahan harga.' atau 'Data tidak ditemukan.'
@@ -34,8 +34,9 @@ const router = Router();
  *                     data: { type: array, items: { $ref: '#/components/schemas/PriceHistory' } }
  *                     meta: { $ref: '#/components/schemas/PageMeta' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
  *       422: { $ref: '#/components/responses/PeriodError' }
  */
-router.get('/', authorize(...SEMUA_PERAN), listPriceHistories);
+router.get('/', authorize(...KELOLA_PRODUK), listPriceHistories);
 
 export default router;

@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { optionalDate, optionalSearch, optionalUuid, pageFields, positiveMoney, refinePeriod, requiredString } from './common';
+import {
+  optionalDate,
+  optionalSearch,
+  optionalUuid,
+  pageFields,
+  positiveMoney,
+  refinePeriod,
+  requiredString,
+} from './common';
 
 const statusProduk = z.enum(['AKTIF', 'NONAKTIF'], {
   errorMap: () => ({ message: 'Status harus AKTIF atau NONAKTIF.' }),
@@ -16,7 +24,8 @@ export const createProductSchema = z.object({
   nama_produk: requiredString('Nama Produk', 150),
   kategori: requiredString('Kategori', 50),
   satuan: requiredString('Satuan', 30),
-  harga_jual: positiveMoney('Harga'),
+  /** Harga masuk (harga beli dari supplier). Harga jual dihitung server. */
+  harga_modal: positiveMoney('Harga Masuk'),
   status: statusProduk.default('AKTIF'),
 });
 
@@ -25,7 +34,7 @@ export const updateProductSchema = z
     nama_produk: requiredString('Nama Produk', 150).optional(),
     kategori: requiredString('Kategori', 50).optional(),
     satuan: requiredString('Satuan', 30).optional(),
-    harga_jual: positiveMoney('Harga').optional(),
+    harga_modal: positiveMoney('Harga Masuk').optional(),
   })
   .superRefine((d, ctx) => {
     if (Object.values(d).every((v) => v === undefined)) {

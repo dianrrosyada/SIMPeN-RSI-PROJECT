@@ -4,7 +4,11 @@ import { Errors } from '../utils/appError';
 import { pageMeta, toDateOnly, toJakartaIso, toMoney } from '../utils/format';
 import { AuthUser } from '../types';
 import { CreateSaleInput, ListSalesQuery, UpdateSaleInput } from '../schemas/transactions';
-import { resolveItems } from './items';
+import { isiItem, resolveItems } from './items';
+import { hapusNota, lokasiNota, notaTipe, simpanNota, type NotaFile } from './nota';
+import { Penjualan } from '../domain';
+import { nextNumber } from '../repositories/nomor';
+import { todayJakarta } from '../schemas/common';
 
 const toSale = (h: salesRepo.TransaksiRow, items: salesRepo.DetailTransaksiRow[]) => ({
   transaksi_id: h.transaksi_id,
@@ -25,6 +29,7 @@ const toSale = (h: salesRepo.TransaksiRow, items: salesRepo.DetailTransaksiRow[]
   waktu_pencatatan: toJakartaIso(h.waktu_pencatatan),
   dicatat_oleh: h.dicatat_oleh,
   pencatat: h.pencatat,
+  nota_tipe: notaTipe(h.nota_path),
 });
 
 export const toSaleListItem = (r: salesRepo.RiwayatTransaksiRow) => ({
@@ -59,39 +64,48 @@ export const listSales = async (q: ListSalesQuery) => {
   return { data: rows.map(toSaleListItem), meta: pageMeta(q.page, q.per_page, total) };
 };
 
-/** FSD-2.7: catat transaksi. Harga satuan = harga berlaku (snapshot), total dihitung server. */
+/**
+ * FSD-2.7: catat transaksi. Harga satuan = harga jual berlaku (sudah termasuk
+ * operasional, untung, dan PPN). Nomor & total dibuat server.
+ */
 export const createSale = async (actor: AuthUser, input: CreateSaleInput) => {
-  if (!(await salesRepo.isNumberAvailable(input.no_transaksi))) throw Errors.numberTaken('transaksi');
+  const { items, hargaModal } = await resolveItems(input.items, 'harga_jual');
+  const penjualan = new Penjualan(input, hargaModal);
+  isiItem(penjualan, items);
+  const total = penjualan.hitungTotal();
 
-  const { items, total } = await resolveItems(input.items);
-
-  const id = await withTransaction((newRequest) =>
-    salesRepo.insert(
+  const id = await withTransaction(async (newRequest) => {
+    // Nomor mengikuti tanggal PENCATATAN (hari ini, WIB), bukan tanggal transaksi yang
+    // bisa dikoreksi. Jadi nomor tetap selamanya walau tanggal transaksi diubah.
+    penjualan.tetapkanNomor(await nextNumber(newRequest, penjualan.jenis, todayJakarta()));
+    return salesRepo.insert(
       newRequest,
       {
-        no_transaksi: input.no_transaksi,
-        tanggal: input.tanggal,
-        nama_konsumen: input.nama_konsumen,
-        kedudukan_konsumen: input.kedudukan_konsumen,
+        no_transaksi: penjualan.nomor as string,
+        tanggal: penjualan.tanggal,
+        nama_konsumen: penjualan.namaKonsumen,
+        kedudukan_konsumen: penjualan.kedudukan,
         total_harga: total,
         dicatat_oleh: actor.user_id,
       },
-      items.map((i) => ({ produk_id: i.produk_id, jumlah: i.jumlah, harga_satuan: i.harga })),
-    ),
-  );
+      penjualan.items.map((i) => ({ produk_id: i.produkId, jumlah: i.jumlah, harga_satuan: i.hargaSatuan })),
+    );
+  });
   return getSale(id);
 };
 
-/** FSD-2.9: koreksi transaksi. Total dihitung ulang; pencatat & waktu pencatatan asli tetap. */
+/** FSD-2.9: koreksi transaksi. Nomor tidak berubah; total dihitung ulang; pencatat & waktu pencatatan asli tetap. */
 export const updateSale = async (id: string, input: UpdateSaleInput) => {
   const found = await salesRepo.findById(id);
   if (!found) throw Errors.notFound();
   const { header } = found;
 
-  const noBaru = input.no_transaksi ?? header.no_transaksi;
-  if (noBaru !== header.no_transaksi && !(await salesRepo.isNumberAvailable(noBaru, id))) {
-    throw Errors.numberTaken('transaksi');
-  }
+  const penjualan = new Penjualan({
+    no_transaksi: header.no_transaksi,
+    tanggal: input.tanggal ?? (toDateOnly(header.tanggal) as string),
+    nama_konsumen: input.nama_konsumen ?? header.nama_konsumen,
+    kedudukan_konsumen: input.kedudukan_konsumen ?? header.kedudukan_konsumen,
+  });
 
   let items: salesRepo.NewDetail[] | null = null;
   let total = toMoney(header.total_harga) as number;
@@ -99,15 +113,25 @@ export const updateSale = async (id: string, input: UpdateSaleInput) => {
   if (input.items) {
     const resolved = await resolveItems(
       input.items,
+      'harga_jual',
       found.items.map((d) => ({ detail_id: d.detail_id, produk_id: d.produk_id, harga: Number(d.harga_satuan) })),
     );
-    items = resolved.items.map((i) => ({
-      detail_id: i.detail_id,
-      produk_id: i.produk_id,
+    const koreksi = new Penjualan(
+      {
+        tanggal: penjualan.tanggal,
+        nama_konsumen: penjualan.namaKonsumen,
+        kedudukan_konsumen: penjualan.kedudukan,
+      },
+      resolved.hargaModal,
+    );
+    isiItem(koreksi, resolved.items);
+    items = koreksi.items.map((i) => ({
+      detail_id: i.detailId,
+      produk_id: i.produkId,
       jumlah: i.jumlah,
-      harga_satuan: i.harga,
+      harga_satuan: i.hargaSatuan,
     }));
-    total = resolved.total;
+    total = koreksi.hitungTotal();
   }
 
   await withTransaction((newRequest) =>
@@ -115,14 +139,35 @@ export const updateSale = async (id: string, input: UpdateSaleInput) => {
       newRequest,
       id,
       {
-        no_transaksi: noBaru,
-        tanggal: input.tanggal ?? (toDateOnly(header.tanggal) as string),
-        nama_konsumen: input.nama_konsumen ?? header.nama_konsumen,
-        kedudukan_konsumen: input.kedudukan_konsumen ?? header.kedudukan_konsumen,
+        no_transaksi: header.no_transaksi,
+        tanggal: penjualan.tanggal,
+        nama_konsumen: penjualan.namaKonsumen,
+        kedudukan_konsumen: penjualan.kedudukan,
         total_harga: total,
       },
       items,
     ),
   );
   return getSale(id);
+};
+
+/** Unggah nota (sekali saja; nota yang sudah ada tidak bisa diganti). */
+export const uploadNota = async (id: string, file: NotaFile) => {
+  const found = await salesRepo.findById(id);
+  if (!found) throw Errors.notFound();
+  // Nota sekali unggah: tolak bila sudah ada (dicek lagi secara atomik di repository).
+  if (found.header.nota_path) throw Errors.notaLocked();
+  const relPath = await simpanNota('transaksi', id, file);
+  if (!(await salesRepo.setNotaPath(id, relPath))) {
+    await hapusNota(relPath); // kalah balapan dengan unggahan lain: buang file yang baru ditulis
+    throw Errors.notaLocked();
+  }
+  return getSale(id);
+};
+
+/** Path absolut file nota untuk diunduh. */
+export const notaFile = async (id: string) => {
+  const found = await salesRepo.findById(id);
+  if (!found) throw Errors.notFound();
+  return lokasiNota(found.header.nota_path, found.header.no_transaksi);
 };

@@ -1,14 +1,8 @@
 import { Router } from 'express';
-import {
-  createUser,
-  deleteUser,
-  getUser,
-  listUsers,
-  updateUser,
-  updateUserStatus,
-} from '../controllers/users';
+import { createUser, deleteUser, getUser, listUsers, updateUser, updateUserStatus } from '../controllers/users';
 import { authenticate } from '../middleware/authenticate';
 import { authorize } from '../middleware/authorize';
+import { AKSES_PENGGUNA } from '../config/roles';
 
 const router = Router();
 
@@ -21,12 +15,12 @@ router.use(authenticate);
  *     summary: Daftar pengguna + cari/filter (SUPERADMIN, ADMIN)
  *     description: |
  *       - **SUPERADMIN** melihat semua akun.
- *       - **ADMIN** hanya melihat akun berperan USER (filter `peran` diabaikan).
- *       - **USER** ditolak 403.
+ *       - **ADMIN** hanya melihat akun berperan KASIR (filter `peran` diabaikan).
+ *       - **KASIR** ditolak 403.
  *     tags: [Users]
  *     parameters:
  *       - { in: query, name: q, schema: { type: string, maxLength: 100 }, description: Cari nama lengkap / email }
- *       - { in: query, name: peran, schema: { type: string, enum: [SUPERADMIN, ADMIN, USER] } }
+ *       - { in: query, name: peran, schema: { type: string, enum: [SUPERADMIN, ADMIN, KASIR] } }
  *       - { in: query, name: status, schema: { type: string, enum: [AKTIF, NONAKTIF] } }
  *       - { in: query, name: page, schema: { type: integer, default: 1, minimum: 1 } }
  *       - { in: query, name: per_page, schema: { type: integer, default: 15, minimum: 1, maximum: 100 } }
@@ -48,7 +42,7 @@ router.use(authenticate);
  *       403: { $ref: '#/components/responses/Forbidden' }
  *       422: { $ref: '#/components/responses/ValidationError' }
  */
-router.get('/', authorize('SUPERADMIN', 'ADMIN'), listUsers);
+router.get('/', authorize(...AKSES_PENGGUNA), listUsers);
 
 /**
  * @swagger
@@ -57,7 +51,7 @@ router.get('/', authorize('SUPERADMIN', 'ADMIN'), listUsers);
  *     summary: Tambah pengguna baru (SUPERADMIN, ADMIN)
  *     description: |
  *       - **SUPERADMIN** boleh membuat peran apa saja.
- *       - **ADMIN** hanya boleh membuat akun berperan USER (selain itu 403).
+ *       - **ADMIN** hanya boleh membuat akun berperan KASIR (selain itu 403).
  *     tags: [Users]
  *     requestBody:
  *       required: true
@@ -70,7 +64,7 @@ router.get('/', authorize('SUPERADMIN', 'ADMIN'), listUsers);
  *               nama_lengkap: { type: string, maxLength: 100, example: Siti Aminah }
  *               email: { type: string, format: email, maxLength: 100, example: siti.aminah@simpen.test }
  *               password: { type: string, minLength: 8, example: Rahasia123 }
- *               peran: { type: string, enum: [SUPERADMIN, ADMIN, USER], default: USER }
+ *               peran: { type: string, enum: [SUPERADMIN, ADMIN, KASIR], default: KASIR }
  *     responses:
  *       201:
  *         description: Pengguna berhasil ditambahkan
@@ -91,14 +85,14 @@ router.get('/', authorize('SUPERADMIN', 'ADMIN'), listUsers);
  *             schema: { $ref: '#/components/schemas/ApiError' }
  *       422: { $ref: '#/components/responses/ValidationError' }
  */
-router.post('/', authorize('SUPERADMIN', 'ADMIN'), createUser);
+router.post('/', authorize(...AKSES_PENGGUNA), createUser);
 
 /**
  * @swagger
  * /users/{id}:
  *   get:
  *     summary: Detail satu pengguna (SUPERADMIN, ADMIN)
- *     description: ADMIN hanya dapat melihat akun berperan USER, selain itu 403.
+ *     description: ADMIN hanya dapat melihat akun berperan KASIR, selain itu 403.
  *     tags: [Users]
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
@@ -117,7 +111,7 @@ router.post('/', authorize('SUPERADMIN', 'ADMIN'), createUser);
  *       403: { $ref: '#/components/responses/Forbidden' }
  *       404: { $ref: '#/components/responses/NotFound' }
  */
-router.get('/:id', authorize('SUPERADMIN', 'ADMIN'), getUser);
+router.get('/:id', authorize(...AKSES_PENGGUNA), getUser);
 
 /**
  * @swagger
@@ -125,7 +119,7 @@ router.get('/:id', authorize('SUPERADMIN', 'ADMIN'), getUser);
  *   patch:
  *     summary: Ubah data pengguna (SUPERADMIN, ADMIN)
  *     description: |
- *       - ADMIN hanya boleh mengubah akun USER, dan tidak boleh mengubah `peran`.
+ *       - ADMIN hanya boleh mengubah akun KASIR, dan tidak boleh mengubah `peran`.
  *       - Hanya SUPERADMIN yang dapat mengubah `peran`, dan tidak untuk akunnya sendiri (409 ERR-BIZ-02).
  *       - `password_baru` = reset kata sandi pengguna tersebut.
  *     tags: [Users]
@@ -140,7 +134,7 @@ router.get('/:id', authorize('SUPERADMIN', 'ADMIN'), getUser);
  *             properties:
  *               nama_lengkap: { type: string, maxLength: 100 }
  *               email: { type: string, format: email, maxLength: 100 }
- *               peran: { type: string, enum: [SUPERADMIN, ADMIN, USER] }
+ *               peran: { type: string, enum: [SUPERADMIN, ADMIN, KASIR] }
  *               password_baru: { type: string, minLength: 8 }
  *     responses:
  *       200:
@@ -163,7 +157,7 @@ router.get('/:id', authorize('SUPERADMIN', 'ADMIN'), getUser);
  *             schema: { $ref: '#/components/schemas/ApiError' }
  *       422: { $ref: '#/components/responses/ValidationError' }
  */
-router.patch('/:id', authorize('SUPERADMIN', 'ADMIN'), updateUser);
+router.patch('/:id', authorize(...AKSES_PENGGUNA), updateUser);
 
 /**
  * @swagger
@@ -172,7 +166,7 @@ router.patch('/:id', authorize('SUPERADMIN', 'ADMIN'), updateUser);
  *     summary: Aktifkan / nonaktifkan akun (SUPERADMIN, ADMIN)
  *     description: |
  *       Akun NONAKTIF tidak dapat login dan token lamanya langsung tidak berlaku.
- *       ADMIN hanya untuk akun USER. Tidak bisa menonaktifkan akun sendiri (409 ERR-BIZ-02).
+ *       ADMIN hanya untuk akun KASIR. Tidak bisa menonaktifkan akun sendiri (409 ERR-BIZ-02).
  *     tags: [Users]
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
@@ -206,7 +200,7 @@ router.patch('/:id', authorize('SUPERADMIN', 'ADMIN'), updateUser);
  *             schema: { $ref: '#/components/schemas/ApiError' }
  *       422: { $ref: '#/components/responses/ValidationError' }
  */
-router.patch('/:id/status', authorize('SUPERADMIN', 'ADMIN'), updateUserStatus);
+router.patch('/:id/status', authorize(...AKSES_PENGGUNA), updateUserStatus);
 
 /**
  * @swagger

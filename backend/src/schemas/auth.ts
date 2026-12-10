@@ -20,11 +20,7 @@ export const updateAccountSchema = z
     konfirmasi_password: z.string().optional(),
   })
   .superRefine((d, ctx) => {
-    if (
-      d.nama_lengkap === undefined &&
-      d.email === undefined &&
-      d.password_baru === undefined
-    ) {
+    if (d.nama_lengkap === undefined && d.email === undefined && d.password_baru === undefined) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Tidak ada data yang diubah.' });
     }
     if (d.password_baru !== undefined) {
