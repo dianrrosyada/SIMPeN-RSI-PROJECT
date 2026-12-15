@@ -6,9 +6,9 @@ import { AuthUser } from '../types';
 import { CreateSaleInput, ListSalesQuery, UpdateSaleInput } from '../schemas/transactions';
 import { isiItem, resolveItems } from './items';
 import { hapusNota, lokasiNota, notaTipe, simpanNota, type NotaFile } from './nota';
-import { Penjualan } from '../domain';
+import { DomainError, Penjualan } from '../domain';
 import { nextNumber } from '../repositories/nomor';
-import { todayJakarta } from '../schemas/common';
+import { cekRentangTanggal, todayJakarta } from '../schemas/common';
 
 const toSale = (h: salesRepo.TransaksiRow, items: salesRepo.DetailTransaksiRow[]) => ({
   transaksi_id: h.transaksi_id,
@@ -99,6 +99,12 @@ export const updateSale = async (id: string, input: UpdateSaleInput) => {
   const found = await salesRepo.findById(id);
   if (!found) throw Errors.notFound();
   const { header } = found;
+
+  // Tanggal lama boleh tetap; tanggal yang diubah harus dalam rentang hari ini s.d. 14 hari ke belakang.
+  if (input.tanggal && input.tanggal !== toDateOnly(header.tanggal)) {
+    const pesan = cekRentangTanggal(input.tanggal);
+    if (pesan) throw new DomainError('tanggal', pesan, 'ERR-VAL-05');
+  }
 
   const penjualan = new Penjualan({
     no_transaksi: header.no_transaksi,

@@ -1,5 +1,5 @@
 import { createSaleSchema, createSupplySchema } from '../../src/schemas/transactions';
-import { todayJakarta } from '../../src/schemas/common';
+import { cekRentangTanggal, todayJakarta, MAX_HARI_MUNDUR } from '../../src/schemas/common';
 
 const geser = (hari: number): string => {
   const [y, m, d] = todayJakarta().split('-').map(Number);
@@ -14,9 +14,32 @@ const penjualan = (tanggal: string) => ({
 });
 
 describe('Batas tanggal transaksi & supply (WIB)', () => {
-  it('positif: hari ini dan tanggal lama boleh', () => {
+  it('positif: hari ini sampai 14 hari ke belakang boleh', () => {
     expect(createSaleSchema.safeParse(penjualan(geser(0))).success).toBe(true);
     expect(createSaleSchema.safeParse(penjualan(geser(-7))).success).toBe(true);
+    expect(createSaleSchema.safeParse(penjualan(geser(-MAX_HARI_MUNDUR))).success).toBe(true);
+    expect(createSupplySchema.safeParse({ ...penjualan(geser(-MAX_HARI_MUNDUR)), nama_supplier: 'CV A' }).success).toBe(
+      true,
+    );
+  });
+
+  it('negatif: lebih dari 14 hari ke belakang ditolak (penjualan dan supply)', () => {
+    const r = createSaleSchema.safeParse(penjualan(geser(-MAX_HARI_MUNDUR - 1)));
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues[0].message).toBe('Tanggal tidak boleh lebih dari 14 hari ke belakang.');
+    expect(createSaleSchema.safeParse(penjualan('2006-12-15')).success).toBe(false);
+    expect(
+      createSupplySchema.safeParse({ ...penjualan(geser(-MAX_HARI_MUNDUR - 1)), nama_supplier: 'CV A' }).success,
+    ).toBe(false);
+  });
+
+  it('batas rentang mengikuti waktu Jakarta', () => {
+    // 15 Des 2026 18:00 UTC = 16 Des 01:00 WIB -> paling lampau 2 Des
+    const now = new Date('2026-12-15T18:00:00Z');
+    expect(cekRentangTanggal('2026-12-02', now)).toBeNull();
+    expect(cekRentangTanggal('2026-12-01', now)).not.toBeNull();
+    expect(cekRentangTanggal('2026-12-16', now)).toBeNull();
+    expect(cekRentangTanggal('2026-12-17', now)).not.toBeNull();
   });
 
   it('negatif: besok ditolak dengan pesan yang jelas', () => {

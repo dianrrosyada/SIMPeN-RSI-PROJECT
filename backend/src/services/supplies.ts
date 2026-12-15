@@ -6,9 +6,9 @@ import { AuthUser } from '../types';
 import { CreateSupplyInput, ListSuppliesQuery, UpdateSupplyInput } from '../schemas/transactions';
 import { isiItem, resolveItems } from './items';
 import { hapusNota, lokasiNota, notaTipe, simpanNota, type NotaFile } from './nota';
-import { Supply } from '../domain';
+import { DomainError, Supply } from '../domain';
 import { nextNumber } from '../repositories/nomor';
-import { todayJakarta } from '../schemas/common';
+import { cekRentangTanggal, todayJakarta } from '../schemas/common';
 
 const toSupply = (h: suppliesRepo.SupplyRow, items: suppliesRepo.DetailSupplyRow[]) => ({
   supply_id: h.supply_id,
@@ -99,6 +99,12 @@ export const updateSupply = async (id: string, input: UpdateSupplyInput) => {
   const found = await suppliesRepo.findById(id);
   if (!found) throw Errors.notFound();
   const { header } = found;
+
+  // Tanggal lama boleh tetap; tanggal yang diubah harus dalam rentang hari ini s.d. 14 hari ke belakang.
+  if (input.tanggal && input.tanggal !== toDateOnly(header.tanggal)) {
+    const pesan = cekRentangTanggal(input.tanggal);
+    if (pesan) throw new DomainError('tanggal', pesan, 'ERR-VAL-05');
+  }
 
   const supply = new Supply({
     no_supply: header.no_supply,
