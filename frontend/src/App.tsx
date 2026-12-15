@@ -3,9 +3,17 @@ import Redirect, { FullScreenLoader } from './components/Redirect';
 import AuthProvider from './context/AuthProvider';
 import ToastProvider from './context/ToastProvider';
 import { useAuth } from './context/authContext';
-import { canManageData, canManageUsers } from './lib/permissions';
+import {
+  canManageProducts,
+  canManageUsers,
+  canRecordTransactions,
+  canViewAuditLog,
+  canViewProducts,
+  canViewReports,
+} from './lib/permissions';
 import { matchRoute, useLocation, type Route } from './lib/router';
 import AkunPage from './pages/AkunPage';
+import AuditLogPage from './pages/AuditLogPage';
 import BerandaPage from './pages/BerandaPage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -20,15 +28,19 @@ import type { AuthUser } from './types';
 
 const FORBIDDEN = 'Anda tidak memiliki izin untuk mengakses ini.';
 
-/** Rute yang hanya untuk peran pengelola data (SUPERADMIN, ADMIN). FSD 3.3: User dikembalikan ke Beranda. */
-const managerOnly: Route['name'][] = [
-  'produk-tambah',
-  'produk-ubah',
+/** Rute per kelompok hak akses (sama dengan backend config/roles.ts). Tanpa izin -> kembali ke Beranda. */
+const ruteKelolaProduk: Route['name'][] = ['produk-tambah', 'produk-ubah', 'riwayat-harga'];
+const ruteTransaksi: Route['name'][] = [
+  'transaksi',
+  'transaksi-detail',
   'transaksi-tambah',
   'transaksi-koreksi',
+  'supply',
+  'supply-detail',
   'supply-tambah',
   'supply-koreksi',
 ];
+const ruteRekap: Route['name'][] = ['laporan-penjualan', 'laporan-supply'];
 
 function renderPage(route: Route, search: string) {
   switch (route.name) {
@@ -66,14 +78,20 @@ function renderPage(route: Route, search: string) {
       return <AkunPage />;
     case 'pengguna':
       return <PenggunaPage />;
+    case 'audit-log':
+      return <AuditLogPage />;
     default:
       return <NotFoundPage />;
   }
 }
 
 function isAllowed(route: Route, user: AuthUser): boolean {
-  if (managerOnly.includes(route.name)) return canManageData(user);
+  if (route.name === 'produk') return canViewProducts(user);
+  if (ruteKelolaProduk.includes(route.name)) return canManageProducts(user);
+  if (ruteTransaksi.includes(route.name)) return canRecordTransactions(user);
+  if (ruteRekap.includes(route.name)) return canViewReports(user);
   if (route.name === 'pengguna') return canManageUsers(user);
+  if (route.name === 'audit-log') return canViewAuditLog(user);
   return true;
 }
 

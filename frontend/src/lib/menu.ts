@@ -1,9 +1,13 @@
-<<<<<<< HEAD
 import type { IconName } from '../components/Icon';
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
 import type { AuthUser } from '../types';
-import { canManageData, canManageUsers } from './permissions';
+import {
+  canManageProducts,
+  canManageUsers,
+  canRecordTransactions,
+  canViewAuditLog,
+  canViewProducts,
+  canViewReports,
+} from './permissions';
 import type { Route } from './router';
 
 /*
@@ -16,11 +20,8 @@ export interface MenuItem {
   to: string;
   description: string;
   screen: string;
-<<<<<<< HEAD
   /** Ikon di menu samping dan kartu Beranda. */
   icon: IconName;
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
   /** Nama rute yang membuat menu ini tampil aktif. */
   activeOn: Route['name'][];
   visible: (user: AuthUser) => boolean;
@@ -32,10 +33,7 @@ export const MENU: MenuItem[] = [
   {
     label: 'Beranda',
     to: '/beranda',
-<<<<<<< HEAD
     icon: 'home',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
     description: 'Ringkasan menu',
     screen: 'SCR-02',
     activeOn: ['beranda'],
@@ -44,106 +42,88 @@ export const MENU: MenuItem[] = [
   {
     label: 'Daftar Produk',
     to: '/produk',
-<<<<<<< HEAD
     icon: 'box',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
     description: 'Cari dan lihat produk',
     screen: 'SCR-03',
     activeOn: ['produk'],
-    visible: semua,
+    visible: canViewProducts,
   },
   {
     label: 'Kelola Data Produk',
     to: '/produk/tambah',
-<<<<<<< HEAD
     icon: 'squarePen',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
-    description: 'Tambah, ubah, atau nonaktifkan produk',
+    description: 'Tambah produk, ubah harga masuk, atau nonaktifkan',
     screen: 'SCR-04',
     activeOn: ['produk-tambah', 'produk-ubah'],
-    visible: canManageData,
+    visible: canManageProducts,
   },
   {
     label: 'Catat Transaksi Penjualan',
     to: '/transaksi/tambah',
-<<<<<<< HEAD
     icon: 'cart',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
     description: 'Catat penjualan baru',
     screen: 'SCR-06',
     activeOn: ['transaksi-tambah', 'transaksi-koreksi'],
-    visible: canManageData,
+    visible: canRecordTransactions,
   },
   {
     label: 'Catat Data Supply',
     to: '/supply/tambah',
-<<<<<<< HEAD
     icon: 'truck',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
     description: 'Catat barang yang masuk',
     screen: 'SCR-09',
     activeOn: ['supply-tambah', 'supply-koreksi'],
-    visible: canManageData,
+    visible: canRecordTransactions,
   },
   {
     label: 'Riwayat Transaksi / Supply',
     to: '/transaksi',
-<<<<<<< HEAD
     icon: 'history',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
     description: 'Lihat dan cari catatan lama',
     screen: 'SCR-07 / SCR-10',
     activeOn: ['transaksi', 'transaksi-detail', 'supply', 'supply-detail'],
-    visible: semua,
+    visible: canRecordTransactions,
   },
   {
     label: 'Histori Harga',
     to: '/riwayat-harga',
-<<<<<<< HEAD
     icon: 'tag',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
-    description: 'Lihat perubahan harga produk',
+    description: 'Lihat perubahan harga masuk dan harga jual',
     screen: 'SCR-05',
     activeOn: ['riwayat-harga'],
-    visible: semua,
+    visible: canManageProducts,
   },
   {
     label: 'Rekap Penjualan / Supply',
     to: '/laporan/penjualan',
-<<<<<<< HEAD
     icon: 'chart',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
     description: 'Ringkasan berdasarkan tanggal',
     screen: 'SCR-12 / SCR-13',
     activeOn: ['laporan-penjualan', 'laporan-supply'],
-    visible: semua,
+    visible: canViewReports,
   },
   {
     label: 'Kelola Pengguna',
     to: '/pengguna',
-<<<<<<< HEAD
     icon: 'users',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
     description: 'Atur akun dan hak akses pengguna',
     screen: 'Tambahan',
     activeOn: ['pengguna'],
     visible: canManageUsers,
   },
   {
+    label: 'Audit Log',
+    to: '/audit-log',
+    icon: 'shield',
+    description: 'Lihat catatan login, akses, dan koreksi data',
+    screen: 'Tambahan',
+    activeOn: ['audit-log'],
+    visible: canViewAuditLog,
+  },
+  {
     label: 'Kelola Akun',
     to: '/akun',
-<<<<<<< HEAD
     icon: 'user',
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
     description: 'Ubah nama dan kata sandi Anda',
     screen: 'SCR-14',
     activeOn: ['akun'],

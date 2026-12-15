@@ -19,7 +19,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
 /** 21700 -> "Rp 21.700" */
 export function formatRupiah(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '-';
-  return rupiahFormatter.format(value).replace(/ /g, ' ');
+  return rupiahFormatter.format(value).replace(/\u00a0/g, ' ');
 }
 
 /** "2026-11-13" -> "13/11/2026" (format dd/mm/yyyy sesuai FSD). */
@@ -37,9 +37,9 @@ export function formatWaktu(iso: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? '-' : dateTimeFormatter.format(date);
 }
 
-/** Tanggal hari ini (zona waktu perangkat) dalam format YYYY-MM-DD. */
+/** Hari ini menurut waktu Jakarta (WIB), format YYYY-MM-DD. Sama dengan aturan backend. */
 export function todayIso(): string {
-  return toIsoDate(new Date());
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 export function toIsoDate(date: Date): string {

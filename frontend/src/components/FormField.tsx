@@ -34,11 +34,3 @@ export default function FormField({ id, label, error, hint, required, className 
     </div>
   );
 }
-
-export function fieldA11y(id: string, error?: string, hint?: string) {
-  return {
-    id,
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
-  } as const;
-}

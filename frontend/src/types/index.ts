@@ -1,6 +1,6 @@
 // Bentuk data mengikuti respons backend SIMPeN (lihat Swagger: http://localhost:3000/docs).
 
-export type Peran = 'SUPERADMIN' | 'ADMIN' | 'USER';
+export type Peran = 'SUPERADMIN' | 'ADMIN' | 'KASIR';
 export type StatusAktif = 'AKTIF' | 'NONAKTIF';
 export type Kedudukan = 'PERORANGAN' | 'KELOMPOK';
 
@@ -83,12 +83,31 @@ export interface UpdateUserInput {
 }
 
 // ----------------------------------------------------------------- produk
+export interface RincianHarga {
+  harga_modal: number;
+  biaya_operasional: number;
+  untung: number;
+  harga_sebelum_ppn: number;
+  ppn: number;
+  harga_jual: number;
+}
+
+export interface AturanHarga {
+  persen_operasional: number;
+  persen_untung: number;
+  persen_ppn: number;
+}
+
 export interface Product {
   produk_id: string;
   nama_produk: string;
   kategori: string;
   satuan: string;
+  /** Harga masuk (harga beli dari supplier). null = data lama yang belum diisi. */
+  harga_modal: number | null;
+  /** Harga jual = harga masuk + operasional + untung + PPN (dihitung backend). */
   harga_jual: number;
+  rincian_harga: RincianHarga | null;
   status: StatusAktif;
   created_at: string;
   updated_at: string;
@@ -106,7 +125,8 @@ export interface ProductInput {
   nama_produk: string;
   kategori: string;
   satuan: string;
-  harga_jual: number;
+  /** Harga jual tidak dikirim: dihitung backend dari harga masuk. */
+  harga_modal: number;
   status: StatusAktif;
 }
 
@@ -116,6 +136,8 @@ export interface PriceHistory {
   nama_produk: string;
   harga_lama: number | null;
   harga_baru: number;
+  harga_modal_lama: number | null;
+  harga_modal_baru: number | null;
   waktu_perubahan: string;
   diubah_oleh: string;
 }
@@ -150,7 +172,10 @@ export interface Sale {
   waktu_pencatatan: string;
   dicatat_oleh: string;
   pencatat: string;
+  nota_tipe: NotaTipe | null;
 }
+
+export type NotaTipe = 'image/jpeg' | 'image/png' | 'application/pdf';
 
 export interface SaleListItem {
   transaksi_id: string;
@@ -164,8 +189,8 @@ export interface SaleListItem {
   pencatat: string;
 }
 
+/** No. transaksi tidak dikirim: dibuat otomatis oleh backend. */
 export interface SaleInput {
-  no_transaksi: string;
   tanggal: string;
   nama_konsumen: string;
   kedudukan_konsumen: Kedudukan;
@@ -192,6 +217,7 @@ export interface Supply {
   waktu_pencatatan: string;
   dicatat_oleh: string;
   pencatat: string;
+  nota_tipe: NotaTipe | null;
 }
 
 export interface SupplyListItem {
@@ -205,11 +231,12 @@ export interface SupplyListItem {
   pencatat: string;
 }
 
+/** No. supply tidak dikirim: dibuat otomatis oleh backend. */
 export interface SupplyInput {
-  no_supply: string;
   tanggal: string;
   nama_supplier: string;
-  items: { detail_id?: string; produk_id: string; jumlah: number; harga_beli_satuan: number }[];
+  /** Harga beli tidak dikirim: diambil dari harga masuk produk. */
+  items: { detail_id?: string; produk_id: string; jumlah: number }[];
 }
 
 export interface HistoryQuery {
@@ -255,6 +282,50 @@ export interface SuppliesReport {
     nama_supplier: string;
     total_harga: number;
   }[];
+}
+
+// -------------------------------------------------------------- audit log
+export type AuditAction =
+  | 'LOGIN_SUCCESS'
+  | 'LOGIN_FAILED'
+  | 'LOGOUT'
+  | 'ACCESS_DENIED'
+  | 'ACCOUNT_UPDATED'
+  | 'PASSWORD_CHANGED'
+  | 'USER_CREATED'
+  | 'USER_UPDATED'
+  | 'USER_STATUS_CHANGED'
+  | 'SALE_CREATED'
+  | 'SALE_UPDATED'
+  | 'SALE_NOTA_UPLOADED'
+  | 'SUPPLY_CREATED'
+  | 'SUPPLY_UPDATED'
+  | 'SUPPLY_NOTA_UPLOADED'
+  | 'PRODUCT_CREATED'
+  | 'PRODUCT_UPDATED'
+  | 'PRODUCT_STATUS_CHANGED';
+
+export interface AuditLog {
+  log_id: string;
+  waktu: string;
+  user_id: string | null;
+  email: string;
+  action_type: AuditAction;
+  endpoint: string | null;
+  ip_address: string;
+  /** Ringkasan, mis. "TRX-20261210-0001 · diubah: tanggal". null untuk catatan lama. */
+  keterangan: string | null;
+  /** Data terkait (transaksi, supply, produk). */
+  tautan: { jenis: 'penjualan' | 'supply' | 'produk'; id: string } | null;
+}
+
+export interface AuditLogQuery {
+  q?: string;
+  action_type?: AuditAction | '';
+  tanggal_awal?: string;
+  tanggal_akhir?: string;
+  page?: number;
+  per_page?: number;
 }
 
 // --------------------------------------------------------------------- UI

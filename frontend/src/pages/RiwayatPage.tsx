@@ -8,31 +8,35 @@ import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel';
 import { useAuth } from '../context/authContext';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
-import { getSale, getSupply, listSales, listSupplies, toQueryString, type ApiResponse } from '../lib/api';
+import {
+  getSale,
+  getSupply,
+  listSales,
+  listSupplies,
+  NOTA_ACCEPT,
+  NOTA_MAX_BYTES,
+  openNota,
+  toQueryString,
+  uploadNota,
+  type ApiResponse,
+} from '../lib/api';
+import { getErrorMessage } from '../lib/errors';
+import { useToast } from '../context/toastContext';
 import { formatRupiah, formatTanggal, formatWaktu, kedudukanLabel } from '../lib/format';
-import { canManageData } from '../lib/permissions';
+import { canRecordTransactions } from '../lib/permissions';
 import { navigate } from '../lib/router';
 import {
   buttonGhost,
-<<<<<<< HEAD
   buttonGhostActive,
   buttonPrimary,
   buttonSecondary,
   cardBase,
   filterCard,
-=======
-  buttonPrimary,
-  buttonSecondary,
-  cardBase,
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
   inputClass,
   tableBase,
   tableWrap,
   tdBase,
-<<<<<<< HEAD
   tfootCell,
-=======
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
   thBase,
 } from '../lib/styles';
 import type { HistoryQuery, Sale, Supply } from '../types';
@@ -148,15 +152,9 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
     <>
       <PageHeader title="Riwayat Transaksi / Supply" subtitle="Cari catatan transaksi atau supply dan lihat rinciannya" />
 
-<<<<<<< HEAD
       <form onSubmit={submitNow} className={`${filterCard} md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.5fr_auto] xl:items-end`}>
         <FormField id="jenis" label="Jenis">
           <select id="jenis" className={`${inputClass(false)} font-bold`} value={kind} onChange={(e) => changeKind(e.target.value as Kind)}>
-=======
-      <form onSubmit={submitNow} className={`${cardBase} mb-7 grid gap-5 px-6 py-6 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.5fr_auto] xl:items-end`}>
-        <FormField id="jenis" label="Jenis">
-          <select id="jenis" className={inputClass(false)} value={kind} onChange={(e) => changeKind(e.target.value as Kind)}>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
             <option value="penjualan">Transaksi penjualan</option>
             <option value="supply">Supply</option>
           </select>
@@ -165,7 +163,6 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
           <input id="tanggal" type="date" className={inputClass(false)} value={tanggal} onChange={(e) => changeTanggal(e.target.value)} />
         </FormField>
         <FormField id="q" label="Nomor atau nama">
-<<<<<<< HEAD
           <div className="relative">
             <Icon
               name="search"
@@ -182,17 +179,6 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
               onChange={(e) => changeQ(e.target.value)}
             />
           </div>
-=======
-          <input
-            id="q"
-            className={inputClass(false)}
-            placeholder={kind === 'penjualan' ? 'No. transaksi atau nama konsumen' : 'No. supply atau nama supplier'}
-            maxLength={100}
-            autoComplete="off"
-            value={q}
-            onChange={(e) => changeQ(e.target.value)}
-          />
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
         </FormField>
         <button type="button" className={`${buttonSecondary} xl:w-40`} onClick={reset} disabled={!q && !tanggal && !initial.q && !initial.tanggal}>
           Hapus filter
@@ -230,7 +216,6 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
                 {list.data.map((row) => {
                   const selected = detailId?.toLowerCase() === row.id.toLowerCase();
                   return (
-<<<<<<< HEAD
                     <tr key={row.id} className={selected ? 'bg-primary-soft/60' : 'transition hover:bg-primary-softer/50'}>
                       <td className={`${tdBase} whitespace-nowrap`}>{formatTanggal(row.tanggal)}</td>
                       <td className={`${tdBase} font-black ${selected ? 'text-primary' : 'text-text'}`}>{row.nomor}</td>
@@ -243,20 +228,6 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
                         <Link
                           to={`${base[kind]}/${row.id}${currentSearch}`}
                           className={selected ? buttonGhostActive : buttonGhost}
-=======
-                    <tr key={row.id} className={selected ? 'bg-surface-muted/60' : undefined}>
-                      <td className={`${tdBase} whitespace-nowrap`}>{formatTanggal(row.tanggal)}</td>
-                      <td className={`${tdBase} font-bold`}>{row.nomor}</td>
-                      <td className={tdBase}>
-                        <span className="block">{row.pihak}</span>
-                        {row.produk ? <span className="mt-0.5 line-clamp-1 text-xs text-text-muted">{row.produk}</span> : null}
-                      </td>
-                      <td className={`${tdBase} tabular text-right`}>{formatRupiah(row.total)}</td>
-                      <td className={tdBase}>
-                        <Link
-                          to={`${base[kind]}/${row.id}${currentSearch}`}
-                          className={buttonGhost}
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                           aria-current={selected ? 'true' : undefined}
                         >
                           <Icon name="eye" size={14} />
@@ -303,7 +274,6 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
   const record = sale ?? supply;
 
   return (
-<<<<<<< HEAD
     <section
       ref={panelRef}
       aria-labelledby="detail-title"
@@ -311,19 +281,13 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 id="detail-title" className="text-xl font-black text-text">
-=======
-    <section ref={panelRef} aria-labelledby="detail-title" className={`${cardBase} mt-8 scroll-mt-6 px-6 py-6 sm:px-8`}>
-      <div className="flex items-start justify-between gap-4">
-        <h2 id="detail-title" className="text-xl font-bold text-text">
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
           Detail data
           {record ? (
             <span className="ml-2 font-normal text-text-muted">· {sale?.no_transaksi ?? supply?.no_supply}</span>
           ) : null}
         </h2>
-<<<<<<< HEAD
         <div className="flex items-center gap-2.5">
-          {record && canManageData(user) ? (
+          {record && canRecordTransactions(user) ? (
             <Link to={`${base[kind]}/${id}/koreksi`} className={`${buttonPrimary} h-10 px-4`}>
               <Icon name="pencil" size={15} />
               Koreksi
@@ -337,11 +301,6 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
             <Icon name="close" size={16} />
           </Link>
         </div>
-=======
-        <Link to={closeTo} className="-m-1.5 rounded-control p-1.5 text-text-muted hover:bg-surface-muted hover:text-text" aria-label="Tutup detail">
-          <Icon name="close" />
-        </Link>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
       </div>
 
       {detail.error ? (
@@ -354,7 +313,6 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
         </div>
       ) : (
         <>
-<<<<<<< HEAD
           <dl className="mt-5 grid gap-4 rounded-xl border border-border bg-primary-softer/70 px-4 py-3.5 text-sm sm:grid-cols-2 xl:grid-cols-4">
             <div>
               <dt className="text-xs text-text-muted">Waktu dicatat</dt>
@@ -366,39 +324,18 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
             </div>
             <div>
               <dt className="text-xs text-text-muted">{sale ? 'Konsumen' : 'Supplier'}</dt>
-=======
-          <dl className="mt-5 grid gap-4 text-[0.95rem] md:grid-cols-3">
-            <div>
-              <dt className="text-sm text-text-muted">Waktu dicatat</dt>
-              <dd className="font-bold">{formatWaktu(record.waktu_pencatatan)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-text-muted">Dicatat oleh</dt>
-              <dd className="font-bold">{record.pencatat}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-text-muted">{sale ? 'Konsumen' : 'Supplier'}</dt>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
               <dd className="font-bold">
                 {sale ? `${sale.nama_konsumen} (${kedudukanLabel[sale.kedudukan_konsumen]})` : supply?.nama_supplier}
               </dd>
             </div>
             <div>
-<<<<<<< HEAD
               <dt className="text-xs text-text-muted">Tanggal</dt>
-=======
-              <dt className="text-sm text-text-muted">Tanggal</dt>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
               <dd className="font-bold">{formatTanggal(record.tanggal)}</dd>
             </div>
           </dl>
 
           <h3 className="mt-6 mb-2 text-sm font-bold text-text">Daftar barang</h3>
-<<<<<<< HEAD
           <div className="relative overflow-x-auto rounded-xl border border-border">
-=======
-          <div className="relative overflow-x-auto rounded-control border border-border">
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
             <table className="w-full min-w-[560px] border-collapse text-left text-sm">
               <thead>
                 <tr>
@@ -412,54 +349,31 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
                 {sale
                   ? sale.items.map((item) => (
                       <tr key={item.detail_id}>
-<<<<<<< HEAD
                         <td className={`${tdBase} font-bold`}>{item.nama_produk}</td>
-=======
-                        <td className={tdBase}>{item.nama_produk}</td>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                         <td className={`${tdBase} tabular text-right`}>
                           {item.jumlah} {item.satuan}
                         </td>
                         <td className={`${tdBase} tabular text-right`}>{formatRupiah(item.harga_satuan)}</td>
-<<<<<<< HEAD
                         <td className={`${tdBase} tabular text-right font-bold`}>{formatRupiah(item.subtotal)}</td>
-=======
-                        <td className={`${tdBase} tabular text-right`}>{formatRupiah(item.subtotal)}</td>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                       </tr>
                     ))
                   : supply?.items.map((item) => (
                       <tr key={item.detail_id}>
-<<<<<<< HEAD
                         <td className={`${tdBase} font-bold`}>{item.nama_produk}</td>
-=======
-                        <td className={tdBase}>{item.nama_produk}</td>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                         <td className={`${tdBase} tabular text-right`}>
                           {item.jumlah} {item.satuan}
                         </td>
                         <td className={`${tdBase} tabular text-right`}>{formatRupiah(item.harga_beli_satuan)}</td>
-<<<<<<< HEAD
                         <td className={`${tdBase} tabular text-right font-bold`}>{formatRupiah(item.subtotal)}</td>
-=======
-                        <td className={`${tdBase} tabular text-right`}>{formatRupiah(item.subtotal)}</td>
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                       </tr>
                     ))}
               </tbody>
               <tfoot>
                 <tr>
-<<<<<<< HEAD
                   <td colSpan={3} className={`${tfootCell} text-right font-black`}>
                     Total
                   </td>
                   <td className={`${tfootCell} text-right font-black text-primary-dark tabular`}>
-=======
-                  <td colSpan={3} className="border-t border-border px-4 py-3 text-right font-bold">
-                    Total
-                  </td>
-                  <td className="border-t border-border px-4 py-3 text-right font-black tabular">
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
                     {formatRupiah(record.total_harga)}
                   </td>
                 </tr>
@@ -467,19 +381,106 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
             </table>
           </div>
 
-<<<<<<< HEAD
-=======
-          {canManageData(user) ? (
-            <div className="mt-6">
-              <Link to={`${base[kind]}/${id}/koreksi`} className={`${buttonPrimary} sm:min-w-48`}>
-                <Icon name="pencil" size={15} />
-                Koreksi
-              </Link>
-            </div>
-          ) : null}
->>>>>>> 42427c313602b808b379869e5bb389d7e08c62de
+          <NotaSection kind={kind} id={id} tipe={record.nota_tipe} onUploaded={detail.reload} />
         </>
       )}
     </section>
+  );
+}
+
+const notaLabel: Record<string, string> = {
+  'application/pdf': 'PDF',
+  'image/jpeg': 'gambar JPG',
+  'image/png': 'gambar PNG',
+};
+
+/** Lihat nota, atau unggah bila belum ada (JPG, PNG, PDF, maks. 2 MB). Nota yang sudah ada tidak bisa diganti. */
+function NotaSection({
+  kind,
+  id,
+  tipe,
+  onUploaded,
+}: {
+  kind: Kind;
+  id: string;
+  tipe: string | null;
+  onUploaded: () => void;
+}) {
+  const { show } = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const jenis = kind === 'penjualan' ? 'sales' : 'supplies';
+
+  const lihat = async () => {
+    try {
+      await openNota(jenis, id);
+    } catch (error) {
+      show({ type: 'error', message: getErrorMessage(error) });
+    }
+  };
+
+  const unggah = async (file: File | undefined) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) {
+      show({ type: 'error', message: 'File nota harus berupa JPG, PNG, atau PDF.' });
+      return;
+    }
+    if (file.size > NOTA_MAX_BYTES) {
+      show({ type: 'error', message: 'Ukuran file nota maksimal 2 MB.' });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await uploadNota(jenis, id, file);
+      show({ type: 'success', message: res.message || 'Nota berhasil diunggah.' });
+      onUploaded();
+    } catch (error) {
+      show({ type: 'error', message: getErrorMessage(error) });
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  };
+
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3.5">
+      <div className="text-sm">
+        <p className="font-bold text-text">Nota</p>
+        <p className="text-text-muted">
+          {tipe
+            ? `Sudah diunggah (${notaLabel[tipe] ?? 'file'}). Nota tidak dapat diganti.`
+            : 'Belum ada nota. JPG, PNG, atau PDF, maks. 2 MB. Setelah diunggah tidak dapat diganti.'}
+        </p>
+      </div>
+      <div className="flex gap-2">
+        {tipe ? (
+          <button type="button" className={`${buttonSecondary} h-10 px-4`} onClick={lihat}>
+            <Icon name="eye" size={15} />
+            Lihat nota
+          </button>
+        ) : null}
+        {tipe ? null : (
+          <>
+            <button
+              type="button"
+              className={`${buttonPrimary} h-10 px-4`}
+              onClick={() => inputRef.current?.click()}
+              disabled={busy}
+            >
+              <Icon name="plus" size={15} />
+              {busy ? 'Mengunggah…' : 'Upload nota'}
+            </button>
+            <input
+              ref={inputRef}
+              type="file"
+              accept={NOTA_ACCEPT}
+              className="sr-only"
+              aria-label="Pilih file nota"
+              onChange={(e) => unggah(e.target.files?.[0])}
+            />
+          </>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,5 +1,8 @@
 import type {
   ApiErrorDetail,
+  AturanHarga,
+  AuditLog,
+  AuditLogQuery,
   CreateUserInput,
   HistoryQuery,
   LoginInput,
@@ -114,7 +117,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
   headers.set('Accept', 'application/json');
 
-  if (init.body !== undefined && !headers.has('Content-Type')) {
+  // FormData (upload file): biarkan browser mengisi Content-Type multipart beserta boundary.
+  if (init.body !== undefined && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -225,7 +229,7 @@ export const listProducts = (query: ProductQuery = {}) =>
 export async function listAllProducts(query: Omit<ProductQuery, 'page' | 'per_page'> = {}): Promise<Product[]> {
   const all: Product[] = [];
   let page = 1;
-  let lastPage = 1;
+  let lastPage: number;
 
   do {
     const response = await listProducts({ ...query, page, per_page: 100 });
@@ -252,6 +256,8 @@ export const setProductStatus = (id: string, status: StatusAktif) =>
     `/products/${id}/status`,
     jsonBody('PATCH', { status }),
   );
+
+export const getPricingRules = () => apiFetch<AturanHarga>('/products/pricing');
 
 export const listPriceHistories = (query: PriceHistoryQuery = {}) =>
   apiFetch<PriceHistory[]>(`/price-histories${toQueryString(query)}`);
@@ -290,3 +296,56 @@ export const getSalesReport = (query: ReportQuery) =>
 
 export const getSuppliesReport = (query: ReportQuery) =>
   apiFetch<SuppliesReport>(`/reports/supplies${toQueryString(query)}`);
+
+// ---------------------------------------------------------------------------
+// Audit log (hanya SUPERADMIN, read-only)
+// ---------------------------------------------------------------------------
+export const listAuditLogs = (query: AuditLogQuery = {}) =>
+  apiFetch<AuditLog[]>(`/audit-logs${toQueryString(query)}`);
+
+// ---------------------------------------------------------------------------
+// Nota (bukti) transaksi & supply: JPG, PNG, atau PDF, maksimal 2 MB
+// ---------------------------------------------------------------------------
+export type NotaJenis = 'sales' | 'supplies';
+
+export const NOTA_MAX_BYTES = 2 * 1024 * 1024;
+export const NOTA_ACCEPT = 'image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf';
+
+export function uploadNota<T>(jenis: NotaJenis, id: string, file: File) {
+  const body = new FormData();
+  body.append('nota', file);
+  return apiFetch<T>(`/${jenis}/${id}/nota`, { method: 'PUT', body });
+}
+
+/** Ambil file nota (butuh token, jadi tidak bisa memakai <a href> biasa) lalu buka di tab baru. */
+export async function openNota(jenis: NotaJenis, id: string): Promise<void> {
+  const token = readToken();
+  // Tab dibuka lebih dulu (masih dalam klik pengguna) agar tidak diblokir popup blocker.
+  const tab = window.open('', '_blank');
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/${jenis}/${id}/nota`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      cache: 'no-store',
+    });
+  } catch {
+    tab?.close();
+    throw new ApiError('Tidak dapat terhubung ke sistem. Periksa koneksi internet Anda lalu coba lagi.', 0);
+  }
+  if (!response.ok) {
+    tab?.close();
+    let message = statusFallbackMessages[response.status] ?? 'Nota tidak dapat dibuka.';
+    try {
+      const body = (await response.json()) as { message?: string };
+      if (body.message) message = body.message;
+    } catch {
+      // bukan JSON
+    }
+    if (response.status === 401 && token) unauthorizedHandler?.();
+    throw new ApiError(message, response.status);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  if (tab) tab.location.href = url;
+  else window.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
