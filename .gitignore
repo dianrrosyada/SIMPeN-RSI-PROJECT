@@ -11,3 +11,4 @@ dist/
 database/04-rollback-perbaikan.sql
 frontend/.env.example
 backend/.env.example
+database/06-rollback-verifikasi-nota.sql
