@@ -19,7 +19,7 @@ import { createSale, updateSale } from '../../src/services/sales';
 import { createSupply, updateSupply } from '../../src/services/supplies';
 import { createProduct, updateProduct } from '../../src/services/products';
 import { Produk } from '../../src/domain';
-import { todayJakarta } from '../../src/schemas/common';
+import { geserTanggal, todayJakarta } from '../../src/schemas/common';
 import { AuthUser } from '../../src/types';
 
 const mProducts = productsRepo as jest.Mocked<typeof productsRepo>;
@@ -277,11 +277,38 @@ describe('Nomor tetap walau tanggal dikoreksi', () => {
       items: [],
     });
 
-    await updateSale(ID, { tanggal: '2026-12-02' });
+    const baru = geserTanggal(todayJakarta(), -2);
+    await updateSale(ID, { tanggal: baru });
 
     const [, , header] = mSales.update.mock.calls[0];
     expect(header.no_transaksi).toBe('TRX-20261209-0003');
-    expect(header.tanggal).toBe('2026-12-02');
+    expect(header.tanggal).toBe(baru);
     expect(mNomor.nextNumber).not.toHaveBeenCalled();
+  });
+
+  it('negatif: koreksi mengubah tanggal ke lebih dari 14 hari lalu ditolak; tanggal lama yang tidak diubah tetap boleh', async () => {
+    const ID = 'E4187BF5-3B36-5569-9443-095A423FACBC';
+    mSales.findById.mockResolvedValue({
+      header: {
+        transaksi_id: ID,
+        no_transaksi: 'TRX-20260101-0001',
+        tanggal: new Date('2026-01-01T00:00:00'),
+        nama_konsumen: 'SD 1',
+        kedudukan_konsumen: 'KELOMPOK',
+        total_harga: 140415,
+        waktu_pencatatan: new Date('2026-01-01T10:00:00'),
+        dicatat_oleh: KASIR.user_id,
+        pencatat: 'Kasir',
+        nota_path: null,
+      },
+      items: [],
+    });
+    mSales.update.mockClear();
+
+    await expect(updateSale(ID, { tanggal: '2026-01-02' })).rejects.toMatchObject({ errorCode: 'ERR-VAL-05' });
+    expect(mSales.update).not.toHaveBeenCalled();
+
+    await updateSale(ID, { tanggal: '2026-01-01', nama_konsumen: 'SD 2' });
+    expect(mSales.update).toHaveBeenCalledTimes(1);
   });
 });

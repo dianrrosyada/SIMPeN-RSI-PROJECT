@@ -85,10 +85,42 @@ export const dateField = (label: string) => {
 export const todayJakarta = (now: Date = new Date()): string =>
   new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-export const MSG_TANGGAL_DEPAN = 'Tanggal tidak boleh lebih dari hari ini.';
+/** Transaksi/supply hanya boleh dicatat untuk hari ini dan sampai 14 hari ke belakang. */
+export const MAX_HARI_MUNDUR = 14;
 
-/** Tanggal transaksi/supply: tidak boleh setelah hari ini (WIB). Tanggal lama tetap boleh. */
+export const MSG_TANGGAL_DEPAN = 'Tanggal tidak boleh lebih dari hari ini.';
+export const MSG_TANGGAL_LAMPAU = `Tanggal tidak boleh lebih dari ${MAX_HARI_MUNDUR} hari ke belakang.`;
+
+/** Geser tanggal YYYY-MM-DD sebanyak `hari` (boleh negatif), tanpa terpengaruh zona waktu. */
+export const geserTanggal = (tanggal: string, hari: number): string => {
+  const [y, m, d] = tanggal.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + hari)).toISOString().slice(0, 10);
+};
+
+/** Tanggal paling lampau yang boleh dicatat (hari ini - 14 hari, WIB). */
+export const tanggalPalingLampau = (now: Date = new Date()): string =>
+  geserTanggal(todayJakarta(now), -MAX_HARI_MUNDUR);
+
+/** Pesan error bila tanggal di luar rentang [hari ini - 14 hari, hari ini] (WIB); null bila valid. */
+export const cekRentangTanggal = (tanggal: string, now: Date = new Date()): string | null => {
+  if (tanggal > todayJakarta(now)) return MSG_TANGGAL_DEPAN;
+  if (tanggal < tanggalPalingLampau(now)) return MSG_TANGGAL_LAMPAU;
+  return null;
+};
+
+/** Tanggal transaksi/supply baru: hari ini s.d. 14 hari ke belakang (WIB). */
 export const transactionDate = (label: string) =>
+  dateField(label).superRefine((v, ctx) => {
+    const pesan = cekRentangTanggal(v);
+    if (pesan) ctx.addIssue({ code: z.ZodIssueCode.custom, message: pesan, params: { code: 'ERR-VAL-05' } });
+  });
+
+/**
+ * Tanggal pada koreksi: format valid dan tidak di masa depan. Batas 14 hari ke belakang
+ * dicek di service hanya bila tanggal benar-benar diubah, agar data lama tetap bisa
+ * dikoreksi (nama, item) tanpa mengubah tanggalnya.
+ */
+export const correctionDate = (label: string) =>
   dateField(label).superRefine((v, ctx) => {
     if (v > todayJakarta()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: MSG_TANGGAL_DEPAN, params: { code: 'ERR-VAL-05' } });

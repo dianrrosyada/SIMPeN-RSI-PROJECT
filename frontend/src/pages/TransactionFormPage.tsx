@@ -22,7 +22,7 @@ import {
   type ApiResponse,
 } from '../lib/api';
 import { getErrorMessage, getFieldErrors } from '../lib/errors';
-import { formatRupiah, todayIso } from '../lib/format';
+import { earliestIso, formatRupiah, MAX_HARI_MUNDUR, todayIso } from '../lib/format';
 import { navigate } from '../lib/router';
 import { buttonPrimary, buttonSecondary, cardBase, inputClass, thBase } from '../lib/styles';
 import { checkPositive, checkText, required, toNumber, type FormErrors } from '../lib/validation';
@@ -286,7 +286,6 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
     if (!tanggal) next.tanggal = required('Tanggal');
-    else if (tanggal > todayIso()) next.tanggal = 'Tanggal tidak boleh lebih dari hari ini.';
     const pihakError = checkText(pihak, text.pihakLabel, 150);
     if (pihakError) next[text.pihakField] = pihakError;
     if (kind === 'penjualan' && !kedudukan) next.kedudukan_konsumen = required('Kedudukan Konsumen');
@@ -401,7 +400,6 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
             <input
               {...fieldA11y('tanggal', errors.tanggal)}
               type="date"
-              max={todayIso()}
               className={inputClass(Boolean(errors.tanggal))}
               value={tanggal}
               onChange={(e) => {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   dateField,
   transactionDate,
+  correctionDate,
   optionalDate,
   optionalSearch,
   optionalUuid,
@@ -47,7 +48,7 @@ export const createSaleSchema = z.object({
 
 export const updateSaleSchema = z
   .object({
-    tanggal: transactionDate('Tanggal').optional(),
+    tanggal: correctionDate('Tanggal').optional(),
     nama_konsumen: requiredString('Nama Konsumen', 150).optional(),
     kedudukan_konsumen: kedudukan.optional(),
     items: itemsArray(saleItem).optional(),
@@ -87,7 +88,7 @@ export const createSupplySchema = z.object({
 
 export const updateSupplySchema = z
   .object({
-    tanggal: transactionDate('Tanggal').optional(),
+    tanggal: correctionDate('Tanggal').optional(),
     nama_supplier: requiredString('Nama Supplier', 150).optional(),
     items: itemsArray(supplyItem).optional(),
   })
