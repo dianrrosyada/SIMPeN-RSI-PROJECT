@@ -22,13 +22,14 @@ simpen/
 │   ├── 02-schema.sql
 │   ├── 03-seed.sql               data dummy Jan–Nov 2026 + 4 akun
 │   ├── 04-migrasi-perbaikan.sql  harga masuk, nomor otomatis, nota
-│   └── 04-rollback-perbaikan.sql pembatal migrasi 04
+│   ├── 05-rapikan-akun.sql       rapikan akun contoh jadi 3 pengguna
+│   └── 06-migrasi-verifikasi-nota.sql  status verifikasi nota + aksi audit nota
 ├── backend/                      API Express  → http://localhost:3000
 │   ├── src/                      routes → controllers → services → repositories
 │   └── .env.example
 └── frontend/                     aplikasi React → http://localhost:5173
     ├── src/lib/api.ts            SELURUH request HTTP (fetch) ke backend
-    ├── src/pages/                layar SCR-01 s.d. SCR-14 + Kelola Pengguna + Audit Log
+    ├── src/pages/                layar SCR-01 s.d. SCR-14 + Kelola Pengguna + Verifikasi Nota + Audit Log
     └── .env.example              VITE_API_BASE_URL
 ```
 
@@ -51,6 +52,9 @@ Buka SSMS dengan login admin/sa, lalu jalankan berurutan:
 5. `database/05-rapikan-akun.sql` — menghapus akun lama `superadmin@simpen.test` dan mengganti nama akun
    pemilik menjadi Mujazin, sehingga hanya ada 3 pengguna. Jalankan sekali setelah langkah 4.
    Jalankan lagi setiap kali habis menjalankan ulang `03-seed.sql`. Pembatalnya: `04-rollback-perbaikan.sql`.
+6. `database/06-migrasi-verifikasi-nota.sql` — kolom status verifikasi nota (MENUNGGU/DISETUJUI/DITOLAK)
+   pada transaksi & supply, alasan penolakan, verifikator, dan aksi audit persetujuan/penolakan nota.
+   Wajib dijalankan sebelum backend versi ini dipakai.
 
 ### 2. Backend
 
@@ -96,6 +100,7 @@ Hanya untuk data contoh lokal. Jangan dipakai di VPS.
 | Kelola Data Produk, Histori Harga | ✅ | ❌ | ✅ |
 | Catat & koreksi penjualan, catat & koreksi supply, Riwayat, upload nota | ✅ | ❌ | ✅ |
 | Rekap penjualan & supply | ✅ | ❌ | ❌ |
+| Verifikasi Nota (setujui/tolak nota) | ✅ | ❌ | ❌ |
 | Audit Log (baca saja) | ✅ | ❌ | ❌ |
 | Kelola Pengguna | semua akun | hanya akun kasir | ❌ |
 | Mengubah peran akun lain | ✅ | ❌ | ❌ |
@@ -119,7 +124,8 @@ contoh: 110.000 + 5.500 + 11.000 = 126.500 → + PPN 13.915 = 140.415
 ## Aturan data lain
 
 - Produk kembar ditolak: nama + satuan yang sama (huruf besar-kecil dan spasi di tepi diabaikan).
-- Tanggal transaksi/supply tidak boleh setelah hari ini (waktu Jakarta). Tanggal lama boleh.
+- Tanggal transaksi/supply tidak boleh setelah hari ini (waktu Jakarta) dan maksimal 14 hari ke belakang.
+  Pada koreksi, tanggal lama boleh tetap selama tidak diubah.
 - Jumlah per baris maksimal 100.000, dan total transaksi/supply dicek terhadap kapasitas kolom sebelum disimpan
   (pesan "Jumlah terlalu besar." / "Total terlalu besar. Kurangi jumlah atau jumlah barang.").
 - Nomor transaksi/supply dibuat otomatis: `TRX-YYYYMMDD-0001` / `SUP-YYYYMMDD-0001`. `YYYYMMDD` adalah tanggal
@@ -127,7 +133,9 @@ contoh: 110.000 + 5.500 + 11.000 = 126.500 → + PPN 13.915 = 140.415
   9 Des bernomor `TRX-20261209-0003`; bila tanggalnya dikoreksi jadi 2 Des, nomornya tetap. Rekap tetap memakai
   tanggal transaksi. Data contoh Jan–Nov memakai format lama; aturan ini berlaku untuk data baru.
 - Data tidak dihapus. Salah input (termasuk tanggal) dibetulkan lewat koreksi.
-- Nota sekali unggah (JPG/PNG/PDF, maks. 2 MB): setelah diunggah tidak dapat diganti, baik dari Riwayat maupun Koreksi.
+- Nota (JPG/PNG/PDF, maks. 2 MB) yang diunggah berstatus MENUNGGU sampai Superadmin menyetujui atau
+  menolaknya di menu Verifikasi Nota (menolak wajib beralasan). Nota yang disetujui tidak dapat diganti;
+  nota yang ditolak boleh diunggah ulang dari Riwayat/Koreksi dan statusnya kembali MENUNGGU.
   Data yang belum punya nota masih boleh diberi nota.
 - Semua aksi tulis dicatat di Audit Log (hanya superadmin yang bisa melihat): login/logout, gagal login, akses
   ditolak, ubah akun & kata sandi, kelola pengguna, tambah/ubah/status produk (termasuk harga lama → baru),
