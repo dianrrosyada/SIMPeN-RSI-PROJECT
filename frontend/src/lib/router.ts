@@ -22,6 +22,7 @@ export type Route =
   | { name: 'laporan-supply' }
   | { name: 'akun' }
   | { name: 'pengguna' }
+  | { name: 'verifikasi-nota' }
   | { name: 'audit-log' }
   | { name: 'not-found' };
 
@@ -45,6 +46,7 @@ export function matchRoute(pathname: string): Route {
     '/laporan/supply': { name: 'laporan-supply' },
     '/akun': { name: 'akun' },
     '/pengguna': { name: 'pengguna' },
+    '/verifikasi-nota': { name: 'verifikasi-nota' },
     '/audit-log': { name: 'audit-log' },
   };
   if (exact[path]) return exact[path];

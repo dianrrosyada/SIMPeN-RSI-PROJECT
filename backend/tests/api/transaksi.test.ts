@@ -220,6 +220,8 @@ describe('Koreksi supply', () => {
         dicatat_oleh: KASIR.user_id,
         pencatat: 'Kasir',
         nota_path: null,
+        nota_status: null,
+        nota_alasan_tolak: null,
       },
       items: [
         {
@@ -273,6 +275,8 @@ describe('Nomor tetap walau tanggal dikoreksi', () => {
         dicatat_oleh: KASIR.user_id,
         pencatat: 'Kasir',
         nota_path: null,
+        nota_status: null,
+        nota_alasan_tolak: null,
       },
       items: [],
     });
@@ -300,6 +304,8 @@ describe('Nomor tetap walau tanggal dikoreksi', () => {
         dicatat_oleh: KASIR.user_id,
         pencatat: 'Kasir',
         nota_path: null,
+        nota_status: null,
+        nota_alasan_tolak: null,
       },
       items: [],
     });

@@ -8,6 +8,9 @@ import type {
   LoginInput,
   LoginResult,
   Me,
+  NotaItem,
+  NotaQuery,
+  NotaRingkasan,
   PageMeta,
   PriceHistory,
   PriceHistoryQuery,
@@ -307,6 +310,27 @@ export const listAuditLogs = (query: AuditLogQuery = {}) =>
 // Nota (bukti) transaksi & supply: JPG, PNG, atau PDF, maksimal 2 MB
 // ---------------------------------------------------------------------------
 export type NotaJenis = 'sales' | 'supplies';
+
+/** Daftar nota untuk halaman Verifikasi Nota (Superadmin). */
+export const listNota = (query: NotaQuery = {}) => apiFetch<NotaItem[]>(`/nota${toQueryString(query)}`);
+
+/** Jumlah nota menunggu verifikasi & ditolak (notifikasi menu/Beranda). */
+export const getNotaRingkasan = () => apiFetch<NotaRingkasan>('/nota/ringkasan');
+
+/** Nota yang ditolak (untuk notifikasi Beranda kasir; tiap item bisa dibuka langsung). */
+export const listNotaDitolak = () => apiFetch<NotaItem[]>('/nota/ditolak');
+
+export interface VerifyNotaInput {
+  keputusan: 'SETUJU' | 'TOLAK';
+  alasan?: string;
+}
+
+/** Keputusan verifikasi nota (Superadmin; menolak wajib beralasan). */
+export const verifyNota = (jenis: NotaJenis, id: string, input: VerifyNotaInput) =>
+  apiFetch<{ jenis: NotaJenis; id: string; nomor: string; nota_status: string; nota_alasan_tolak: string | null }>(
+    `/nota/${jenis}/${id}/verifikasi`,
+    jsonBody('PATCH', input),
+  );
 
 export const NOTA_MAX_BYTES = 2 * 1024 * 1024;
 export const NOTA_ACCEPT = 'image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf';

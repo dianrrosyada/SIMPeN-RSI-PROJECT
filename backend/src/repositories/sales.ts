@@ -1,8 +1,11 @@
 import { getRequest, sql } from '../config/db';
 import { likePattern } from '../utils/format';
+import { NotaStatus } from '../types';
 
 export interface TransaksiRow {
   nota_path: string | null;
+  nota_status: NotaStatus | null;
+  nota_alasan_tolak: string | null;
   transaksi_id: string;
   no_transaksi: string;
   tanggal: Date;
@@ -34,6 +37,9 @@ export interface RiwayatTransaksiRow {
   waktu_pencatatan: Date;
   pencatat: string;
   daftar_produk: string | null;
+  nota_path: string | null;
+  nota_status: NotaStatus | null;
+  nota_alasan_tolak: string | null;
 }
 
 export interface SaleListFilter {
@@ -43,6 +49,7 @@ export interface SaleListFilter {
   produk?: string;
   tanggalAwal?: string;
   tanggalAkhir?: string;
+  notaStatus?: NotaStatus | 'BELUM_ADA';
   offset: number;
   limit: number;
 }
@@ -63,7 +70,10 @@ export const list = async (f: SaleListFilter): Promise<{ rows: RiwayatTransaksiR
             SELECT 1 FROM dbo.detail_transaksi d JOIN dbo.produk p ON p.produk_id = d.produk_id
             WHERE d.transaksi_id = v.transaksi_id AND p.nama_produk LIKE @produk))
       AND (@awal IS NULL OR v.tanggal >= CAST(@awal AS DATE))
-      AND (@akhir IS NULL OR v.tanggal <= CAST(@akhir AS DATE))`;
+      AND (@akhir IS NULL OR v.tanggal <= CAST(@akhir AS DATE))
+      AND (@nota_status IS NULL
+           OR (@nota_status = 'BELUM_ADA' AND t.nota_path IS NULL)
+           OR (t.nota_path IS NOT NULL AND ISNULL(t.nota_status, 'MENUNGGU') = @nota_status))`;
 
   const req = await getRequest();
   const r = await req
@@ -73,15 +83,17 @@ export const list = async (f: SaleListFilter): Promise<{ rows: RiwayatTransaksiR
     .input('produk', sql.NVarChar(460), likePattern(f.produk))
     .input('awal', sql.VarChar(10), f.tanggalAwal ?? null)
     .input('akhir', sql.VarChar(10), f.tanggalAkhir ?? null)
+    .input('nota_status', sql.VarChar(10), f.notaStatus ?? null)
     .input('offset', sql.Int, f.offset)
     .input('limit', sql.Int, f.limit).query(`
       SELECT v.transaksi_id, v.no_transaksi, v.tanggal, v.nama_konsumen, v.kedudukan_konsumen,
-             v.total_harga, v.waktu_pencatatan, v.pencatat, v.daftar_produk
-      FROM dbo.v_riwayat_transaksi v ${where}
+             v.total_harga, v.waktu_pencatatan, v.pencatat, v.daftar_produk,
+             t.nota_path, t.nota_status, t.nota_alasan_tolak
+      FROM dbo.v_riwayat_transaksi v JOIN dbo.transaksi t ON t.transaksi_id = v.transaksi_id ${where}
       ORDER BY v.tanggal DESC, v.waktu_pencatatan DESC, v.transaksi_id
       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;
 
-      SELECT COUNT(*) AS total FROM dbo.v_riwayat_transaksi v ${where};
+      SELECT COUNT(*) AS total FROM dbo.v_riwayat_transaksi v JOIN dbo.transaksi t ON t.transaksi_id = v.transaksi_id ${where};
     `);
   const sets = r.recordsets as unknown as [RiwayatTransaksiRow[], { total: number }[]];
   return { rows: sets[0], total: sets[1][0]?.total ?? 0 };
@@ -92,7 +104,7 @@ export const findById = async (id: string): Promise<{ header: TransaksiRow; item
   const req = await getRequest();
   const r = await req.input('id', sql.UniqueIdentifier, id).query(`
     SELECT t.transaksi_id, t.no_transaksi, t.tanggal, t.nama_konsumen, t.kedudukan_konsumen,
-           t.total_harga, t.waktu_pencatatan, t.dicatat_oleh, u.nama_lengkap AS pencatat, t.nota_path
+           t.total_harga, t.waktu_pencatatan, t.dicatat_oleh, u.nama_lengkap AS pencatat, t.nota_path, t.nota_status, t.nota_alasan_tolak
     FROM dbo.transaksi t JOIN dbo.users u ON u.user_id = t.dicatat_oleh
     WHERE t.transaksi_id = @id;
 
@@ -224,15 +236,17 @@ export const rekap = async (
 };
 
 /**
- * Simpan path nota (relatif terhadap UPLOAD_DIR) HANYA bila belum ada nota.
- * Nota tidak bisa diganti: UPDATE dengan syarat nota_path IS NULL, jadi dua
- * unggahan bersamaan pun hanya satu yang berhasil. true = tersimpan.
+ * Simpan path nota (relatif terhadap UPLOAD_DIR) hanya bila belum ada nota,
+ * atau nota sebelumnya DITOLAK (unggah ulang: status kembali MENUNGGU, alasan
+ * dan verifikator lama dibersihkan). Syaratnya di UPDATE yang sama (atomik),
+ * jadi dua unggahan bersamaan pun hanya satu yang berhasil. true = tersimpan.
  */
 export const setNotaPath = async (id: string, notaPath: string): Promise<boolean> => {
   const req = await getRequest();
-  const r = await req
-    .input('id', sql.UniqueIdentifier, id)
-    .input('nota_path', sql.NVarChar(260), notaPath)
-    .query(`UPDATE dbo.transaksi SET nota_path = @nota_path WHERE transaksi_id = @id AND nota_path IS NULL`);
+  const r = await req.input('id', sql.UniqueIdentifier, id).input('nota_path', sql.NVarChar(260), notaPath).query(`
+      UPDATE dbo.transaksi
+      SET nota_path = @nota_path, nota_status = 'MENUNGGU', nota_diunggah_at = SYSDATETIME(),
+          nota_alasan_tolak = NULL, nota_diverifikasi_oleh = NULL, nota_diverifikasi_at = NULL
+      WHERE transaksi_id = @id AND (nota_path IS NULL OR nota_status = 'DITOLAK')`);
   return (r.rowsAffected[0] ?? 0) > 0;
 };

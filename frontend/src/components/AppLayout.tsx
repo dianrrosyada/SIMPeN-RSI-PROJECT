@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useAuth } from '../context/authContext';
+import { useNotaRingkasan } from '../hooks/useNotaRingkasan';
 import { menuFor } from '../lib/menu';
 import { roleLabels } from '../lib/permissions';
 import type { Route } from '../lib/router';
@@ -32,6 +33,7 @@ export function BrandMark({ className = 'h-10 w-10 rounded-xl text-lg' }: { clas
 /** Kerangka halaman setelah login: menu samping ungu tua + bilah atas + area konten. */
 export default function AppLayout({ route, children }: AppLayoutProps) {
   const { user, logout } = useAuth();
+  const nota = useNotaRingkasan();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -48,10 +50,13 @@ export default function AppLayout({ route, children }: AppLayoutProps) {
     <nav aria-label="Menu utama" className="thin-scroll flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
       {items.map((item) => {
         const active = item.activeOn.includes(route.name);
+        // Lencana notifikasi nota: Superadmin melihat yang menunggu, Kasir yang ditolak.
+        const lencana =
+          item.to === '/verifikasi-nota' ? nota.menunggu : item.to === '/transaksi' && user.peran === 'KASIR' ? nota.ditolak : 0;
         return (
           <Link
             key={item.to}
-            to={item.to}
+            to={item.to === '/transaksi' && user.peran === 'KASIR' && nota.ditolak > 0 ? '/transaksi?nota_status=DITOLAK' : item.to}
             aria-current={active ? 'page' : undefined}
             onClick={() => setDrawerOpen(false)}
             className={`relative flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[0.9rem] transition ${
@@ -62,6 +67,11 @@ export default function AppLayout({ route, children }: AppLayoutProps) {
           >
             <Icon name={item.icon} size={18} className={active ? 'text-white' : 'text-sidebar-text/80'} />
             <span className="min-w-0">{item.label}</span>
+            {lencana > 0 ? (
+              <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-black text-white">
+                {lencana}
+              </span>
+            ) : null}
           </Link>
         );
       })}

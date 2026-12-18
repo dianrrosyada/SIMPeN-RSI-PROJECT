@@ -1,6 +1,6 @@
 import { roleLabels } from '../lib/permissions';
 import { chip } from '../lib/styles';
-import type { Peran, StatusAktif } from '../types';
+import type { NotaStatus, Peran, StatusAktif } from '../types';
 
 const pill = 'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap';
 
@@ -25,6 +25,23 @@ const roleTone: Record<Peran, string> = {
 
 export function RoleBadge({ peran }: { peran: Peran }) {
   return <span className={`${pill} ${roleTone[peran]}`}>{roleLabels[peran]}</span>;
+}
+
+const notaTone: Record<NotaStatus, string> = {
+  MENUNGGU: 'border-warning/30 bg-warning-bg text-warning',
+  DISETUJUI: 'border-success/15 bg-success-bg text-success',
+  DITOLAK: 'border-danger/20 bg-danger-bg text-danger',
+};
+
+const notaLabel: Record<NotaStatus, string> = {
+  MENUNGGU: 'Menunggu konfirmasi',
+  DISETUJUI: 'Sudah terkonfirmasi',
+  DITOLAK: 'Ditolak — ganti nota',
+};
+
+/** Status verifikasi nota oleh Superadmin. */
+export function NotaStatusBadge({ status }: { status: NotaStatus }) {
+  return <span className={`${pill} ${notaTone[status]}`}>{notaLabel[status]}</span>;
 }
 
 /** Kategori produk sebagai chip ungu muda. */

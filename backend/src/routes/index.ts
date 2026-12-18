@@ -12,6 +12,7 @@ import suppliesRouter from './supplies';
 import priceHistoriesRouter from './priceHistories';
 import reportsRouter from './reports';
 import auditLogsRouter from './auditLogs';
+import notaRouter from './nota';
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use('/supplies', authenticate, suppliesRouter);
 router.use('/price-histories', authenticate, priceHistoriesRouter);
 router.use('/reports', authenticate, reportsRouter);
 router.use('/audit-logs', authenticate, auditLogsRouter);
+router.use('/nota', authenticate, notaRouter);
 
 export default router;

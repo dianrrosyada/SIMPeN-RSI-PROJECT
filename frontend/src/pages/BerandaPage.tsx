@@ -2,6 +2,9 @@ import Icon from '../components/Icon';
 import Link from '../components/Link';
 import NoteBox from '../components/NoteBox';
 import { useAuth } from '../context/authContext';
+import { useApiQuery } from '../hooks/useApiQuery';
+import { useNotaRingkasan } from '../hooks/useNotaRingkasan';
+import { listNotaDitolak } from '../lib/api';
 import { menuFor } from '../lib/menu';
 import { accessSummary, roleLabels } from '../lib/permissions';
 import { cardBase, iconTile } from '../lib/styles';
@@ -9,6 +12,8 @@ import { cardBase, iconTile } from '../lib/styles';
 /** SCR-02 Beranda: kartu pintasan sesuai hak akses (FSD-2.2). */
 export default function BerandaPage() {
   const { user } = useAuth();
+  const nota = useNotaRingkasan();
+  const ditolak = useApiQuery(listNotaDitolak, null, user?.peran === 'KASIR' && nota.ditolak > 0);
   if (!user) return null;
   const shortcuts = menuFor(user).filter((item) => item.to !== '/beranda');
 
@@ -30,6 +35,40 @@ export default function BerandaPage() {
           </p>
         </div>
       </section>
+
+      {user.peran === 'SUPERADMIN' && nota.menunggu > 0 ? (
+        <NoteBox icon="info" className="mb-6">
+          Ada {nota.menunggu} nota yang menunggu verifikasi Anda.{' '}
+          <Link to="/verifikasi-nota" className="font-black text-primary-dark underline">
+            Buka Verifikasi Nota
+          </Link>
+        </NoteBox>
+      ) : null}
+      {user.peran === 'KASIR' && nota.ditolak > 0 ? (
+        <NoteBox icon="info" className="mb-6">
+          <span className="block">
+            Ada {nota.ditolak} nota yang ditolak dan harus diganti. Pencet salah satu untuk langsung membuka
+            datanya:
+          </span>
+          <span className="mt-2 flex flex-col gap-1.5">
+            {(ditolak.data ?? []).map((item) => (
+              <Link
+                key={`${item.jenis}:${item.id}`}
+                to={`${item.jenis === 'penjualan' ? '/transaksi' : '/supply'}/${item.id}`}
+                className="font-black text-primary-dark underline"
+              >
+                {item.nomor}
+                {item.nota_alasan_tolak ? ` — ${item.nota_alasan_tolak}` : ''} · Buka &amp; ganti nota
+              </Link>
+            ))}
+            {!ditolak.data ? (
+              <Link to="/transaksi?nota_status=DITOLAK" className="font-black text-primary-dark underline">
+                Lihat nota yang ditolak
+              </Link>
+            ) : null}
+          </span>
+        </NoteBox>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {shortcuts.map((item) => (

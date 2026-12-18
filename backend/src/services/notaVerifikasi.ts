@@ -1,5 +1,7 @@
 import * as notaRepo from '../repositories/nota';
-import { ListNotaQuery } from '../schemas/transactions';
+import { ListNotaQuery, VerifyNotaInput } from '../schemas/transactions';
+import { Errors } from '../utils/appError';
+import { AuthUser } from '../types';
 import { pageMeta, toDateOnly, toJakartaIso, toMoney } from '../utils/format';
 import { notaTipe } from './nota';
 
@@ -38,4 +40,21 @@ export const listNota = async (q: ListNotaQuery) => {
     })),
     meta: pageMeta(q.page, q.per_page, total),
   };
+};
+
+/**
+ * Keputusan verifikasi nota (Superadmin). Menyetujui mengunci nota selamanya;
+ * menolak wajib beralasan dan membuka unggah ulang untuk kasir/pemilik.
+ */
+export const verifyNota = async (actor: AuthUser, jenis: notaRepo.NotaJenisApi, id: string, input: VerifyNotaInput) => {
+  const keadaan = await notaRepo.cariKeadaan(jenis, id);
+  if (!keadaan) throw Errors.notFound();
+  if (!keadaan.nota_path) throw Errors.notaNotFound();
+  if ((keadaan.nota_status ?? 'MENUNGGU') !== 'MENUNGGU') throw Errors.notaSudahDiputuskan();
+
+  const status = input.keputusan === 'SETUJU' ? 'DISETUJUI' : 'DITOLAK';
+  const alasan = status === 'DITOLAK' ? (input.alasan as string) : null;
+  const nomor = await notaRepo.putuskan(jenis, id, status, alasan, actor.user_id);
+  if (!nomor) throw Errors.notaSudahDiputuskan(); // kalah balapan dengan keputusan lain
+  return { jenis, id, nomor, nota_status: status, nota_alasan_tolak: alasan };
 };

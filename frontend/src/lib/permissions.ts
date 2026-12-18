@@ -44,6 +44,11 @@ export function canViewAuditLog(user: AuthUser | null): boolean {
   return punya(user, ['SUPERADMIN']);
 }
 
+/** Halaman Verifikasi Nota (setujui/tolak nota): hanya pemilik. */
+export function canVerifyNota(user: AuthUser | null): boolean {
+  return punya(user, ['SUPERADMIN']);
+}
+
 /** Halaman Kelola Pengguna. */
 export function canManageUsers(user: AuthUser | null): boolean {
   return punya(user, ['SUPERADMIN', 'ADMIN']);

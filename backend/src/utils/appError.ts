@@ -104,12 +104,17 @@ export const Errors = {
     new ValidationError('ERR-VAL-01', 'Pilih file nota terlebih dahulu.', [
       { field: 'nota', message: 'Pilih file nota terlebih dahulu.' },
     ]),
-  /** Nota bersifat sekali unggah: setelah ada, tidak bisa diganti. */
+  /** Nota tidak bisa diganti, kecuali nota yang ditolak Superadmin (boleh diunggah ulang). */
   notaLocked: () =>
     new AppError(409, 'ERR-BIZ-04', 'Nota sudah diunggah dan tidak dapat diganti.', [
       { field: 'nota', message: 'Nota sudah diunggah dan tidak dapat diganti.' },
     ]),
   notaNotFound: () => new AppError(404, 'ERR-DATA-01', 'Nota belum diunggah.'),
+  /** Nota sudah diputuskan (disetujui/ditolak) sehingga tidak bisa diverifikasi lagi. */
+  notaSudahDiputuskan: () =>
+    new AppError(409, 'ERR-BIZ-05', 'Nota ini sudah diverifikasi dan tidak dapat diubah lagi.', [
+      { field: 'nota', message: 'Nota ini sudah diverifikasi dan tidak dapat diubah lagi.' },
+    ]),
   /** Terlalu banyak percobaan login gagal (batas 5 kali per 15 menit). */
   tooManyLogins: (menit: number) =>
     new AppError(429, 'ERR-AUTH-06', `Terlalu banyak percobaan masuk yang gagal. Coba lagi dalam ${menit} menit.`),

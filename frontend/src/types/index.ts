@@ -173,6 +173,8 @@ export interface Sale {
   dicatat_oleh: string;
   pencatat: string;
   nota_tipe: NotaTipe | null;
+  nota_status: NotaStatus | null;
+  nota_alasan_tolak: string | null;
 }
 
 export type NotaTipe = 'image/jpeg' | 'image/png' | 'application/pdf';
@@ -187,6 +189,8 @@ export interface SaleListItem {
   daftar_produk: string;
   waktu_pencatatan: string;
   pencatat: string;
+  nota_status: NotaStatus | null;
+  nota_alasan_tolak: string | null;
 }
 
 /** No. transaksi tidak dikirim: dibuat otomatis oleh backend. */
@@ -218,6 +222,8 @@ export interface Supply {
   dicatat_oleh: string;
   pencatat: string;
   nota_tipe: NotaTipe | null;
+  nota_status: NotaStatus | null;
+  nota_alasan_tolak: string | null;
 }
 
 export interface SupplyListItem {
@@ -229,6 +235,8 @@ export interface SupplyListItem {
   daftar_produk: string;
   waktu_pencatatan: string;
   pencatat: string;
+  nota_status: NotaStatus | null;
+  nota_alasan_tolak: string | null;
 }
 
 /** No. supply tidak dikirim: dibuat otomatis oleh backend. */
@@ -243,6 +251,7 @@ export interface HistoryQuery {
   q?: string;
   tanggal_awal?: string;
   tanggal_akhir?: string;
+  nota_status?: NotaStatus | 'BELUM_ADA';
   page?: number;
   per_page?: number;
 }
@@ -298,9 +307,13 @@ export type AuditAction =
   | 'SALE_CREATED'
   | 'SALE_UPDATED'
   | 'SALE_NOTA_UPLOADED'
+  | 'SALE_NOTA_APPROVED'
+  | 'SALE_NOTA_REJECTED'
   | 'SUPPLY_CREATED'
   | 'SUPPLY_UPDATED'
   | 'SUPPLY_NOTA_UPLOADED'
+  | 'SUPPLY_NOTA_APPROVED'
+  | 'SUPPLY_NOTA_REJECTED'
   | 'PRODUCT_CREATED'
   | 'PRODUCT_UPDATED'
   | 'PRODUCT_STATUS_CHANGED';
@@ -326,6 +339,40 @@ export interface AuditLogQuery {
   tanggal_akhir?: string;
   page?: number;
   per_page?: number;
+}
+
+// --------------------------------------------------------- verifikasi nota
+export type NotaStatus = 'MENUNGGU' | 'DISETUJUI' | 'DITOLAK';
+
+/** Satu baris daftar Verifikasi Nota (gabungan penjualan + supply). */
+export interface NotaItem {
+  jenis: 'penjualan' | 'supply';
+  id: string;
+  nomor: string;
+  tanggal: string;
+  pihak: string;
+  total_harga: number;
+  nota_tipe: NotaTipe | null;
+  nota_status: NotaStatus;
+  nota_alasan_tolak: string | null;
+  nota_diunggah_pada: string | null;
+  nota_diverifikasi_oleh: string | null;
+  nota_diverifikasi_pada: string | null;
+  pencatat: string;
+}
+
+export interface NotaQuery {
+  status?: NotaStatus | 'SEMUA';
+  jenis?: 'penjualan' | 'supply';
+  q?: string;
+  page?: number;
+  per_page?: number;
+}
+
+/** Notifikasi nota: menunggu = untuk Superadmin, ditolak = untuk Kasir. */
+export interface NotaRingkasan {
+  menunggu: number;
+  ditolak: number;
 }
 
 // --------------------------------------------------------------------- UI

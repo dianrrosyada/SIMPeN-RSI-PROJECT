@@ -59,6 +59,15 @@ export const updateSaleSchema = z
     }
   });
 
+const notaStatusField = z.preprocess(
+  (v) => (v === '' ? undefined : v),
+  z
+    .enum(['MENUNGGU', 'DISETUJUI', 'DITOLAK', 'BELUM_ADA'], {
+      errorMap: () => ({ message: 'Status nota tidak dikenal.' }),
+    })
+    .optional(),
+);
+
 export const listSalesQuerySchema = z
   .object({
     q: optionalSearch('q'),
@@ -67,6 +76,7 @@ export const listSalesQuerySchema = z
     produk: optionalSearch('produk', 150),
     tanggal_awal: optionalDate('Tanggal Awal'),
     tanggal_akhir: optionalDate('Tanggal Akhir'),
+    nota_status: notaStatusField,
     ...pageFields,
   })
   .superRefine(refinePeriod);
@@ -106,6 +116,7 @@ export const listSuppliesQuerySchema = z
     produk: optionalSearch('produk', 150),
     tanggal_awal: optionalDate('Tanggal Awal'),
     tanggal_akhir: optionalDate('Tanggal Akhir'),
+    nota_status: notaStatusField,
     ...pageFields,
   })
   .superRefine(refinePeriod);
@@ -118,6 +129,43 @@ export const reportQuerySchema = z
   })
   .superRefine(refinePeriod);
 
+// ------------------------------------------------------- verifikasi nota
+export const listNotaQuerySchema = z.object({
+  status: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .enum(['MENUNGGU', 'DISETUJUI', 'DITOLAK', 'SEMUA'], {
+        errorMap: () => ({ message: 'Status nota tidak dikenal.' }),
+      })
+      .optional(),
+  ),
+  jenis: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.enum(['penjualan', 'supply'], { errorMap: () => ({ message: 'Jenis nota tidak dikenal.' }) }).optional(),
+  ),
+  q: optionalSearch('q'),
+  ...pageFields,
+});
+
+export const verifyNotaSchema = z
+  .object({
+    keputusan: z.enum(['SETUJU', 'TOLAK'], {
+      required_error: 'Kolom Keputusan wajib diisi.',
+      invalid_type_error: 'Keputusan harus SETUJU atau TOLAK.',
+    }),
+    alasan: z.string().trim().max(300, 'Alasan maksimal 300 karakter.').optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.keputusan === 'TOLAK' && !d.alasan) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['alasan'],
+        message: 'Alasan penolakan wajib diisi.',
+        params: { code: 'ERR-VAL-01' },
+      });
+    }
+  });
+
 export type CreateSaleInput = z.infer<typeof createSaleSchema>;
 export type UpdateSaleInput = z.infer<typeof updateSaleSchema>;
 export type ListSalesQuery = z.infer<typeof listSalesQuerySchema>;
@@ -125,3 +173,5 @@ export type CreateSupplyInput = z.infer<typeof createSupplySchema>;
 export type UpdateSupplyInput = z.infer<typeof updateSupplySchema>;
 export type ListSuppliesQuery = z.infer<typeof listSuppliesQuerySchema>;
 export type ReportQuery = z.infer<typeof reportQuerySchema>;
+export type ListNotaQuery = z.infer<typeof listNotaQuerySchema>;
+export type VerifyNotaInput = z.infer<typeof verifyNotaSchema>;
