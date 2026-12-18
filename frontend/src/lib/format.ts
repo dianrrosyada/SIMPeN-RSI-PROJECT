@@ -47,6 +47,15 @@ export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
+/** Batas tanggal pencatatan ke belakang (hari). Sama dengan aturan backend. */
+export const MAX_HARI_MUNDUR = 14;
+
+/** Tanggal paling lampau yang boleh dicatat (hari ini - MAX_HARI_MUNDUR). */
+export function earliestIso(): string {
+  const [y, m, d] = todayIso().split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - MAX_HARI_MUNDUR)).toISOString().slice(0, 10);
+}
+
 /** Tanggal 1 bulan berjalan. Dipakai sebagai default periode rekap. */
 export function firstDayOfMonthIso(): string {
   const now = new Date();

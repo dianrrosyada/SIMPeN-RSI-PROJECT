@@ -2,6 +2,12 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { deteksiJenis, lokasiNota, simpanNota } from '../../src/services/nota';
 import { ValidationError } from '../../src/utils/appError';
+import {
+  listNotaQuerySchema,
+  listSalesQuerySchema,
+  listSuppliesQuerySchema,
+  verifyNotaSchema,
+} from '../../src/schemas/transactions';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
@@ -48,5 +54,51 @@ describe('Upload nota', () => {
 
   afterAll(async () => {
     await fs.rm(process.env.UPLOAD_DIR as string, { recursive: true, force: true });
+  });
+});
+
+describe('Verifikasi nota (skema)', () => {
+  it('positif: SETUJU tanpa alasan diterima', () => {
+    expect(verifyNotaSchema.parse({ keputusan: 'SETUJU' })).toEqual({ keputusan: 'SETUJU' });
+  });
+
+  it('positif: TOLAK dengan alasan diterima dan di-trim', () => {
+    expect(verifyNotaSchema.parse({ keputusan: 'TOLAK', alasan: '  buram  ' })).toEqual({
+      keputusan: 'TOLAK',
+      alasan: 'buram',
+    });
+  });
+
+  it('negatif: TOLAK tanpa alasan ditolak', () => {
+    expect(() => verifyNotaSchema.parse({ keputusan: 'TOLAK' })).toThrow();
+    expect(() => verifyNotaSchema.parse({ keputusan: 'TOLAK', alasan: '   ' })).toThrow();
+  });
+
+  it('negatif: keputusan di luar SETUJU/TOLAK ditolak', () => {
+    expect(() => verifyNotaSchema.parse({ keputusan: 'MUNGKIN' })).toThrow();
+  });
+
+  it('positif: query daftar nota memakai default halaman', () => {
+    expect(listNotaQuerySchema.parse({})).toMatchObject({ page: 1, per_page: 15 });
+    expect(listNotaQuerySchema.parse({ status: 'SEMUA', jenis: 'supply' })).toMatchObject({
+      status: 'SEMUA',
+      jenis: 'supply',
+    });
+  });
+
+  it('negatif: status/jenis daftar nota tidak dikenal ditolak', () => {
+    expect(() => listNotaQuerySchema.parse({ status: 'HILANG' })).toThrow();
+    expect(() => listNotaQuerySchema.parse({ jenis: 'lainnya' })).toThrow();
+  });
+});
+
+describe('Filter status nota di Riwayat (skema)', () => {
+  it('positif: status nota diterima di daftar transaksi & supply', () => {
+    expect(listSalesQuerySchema.parse({ nota_status: 'DITOLAK' })).toMatchObject({ nota_status: 'DITOLAK' });
+    expect(listSuppliesQuerySchema.parse({ nota_status: 'BELUM_ADA' })).toMatchObject({ nota_status: 'BELUM_ADA' });
+  });
+
+  it('negatif: status nota tidak dikenal ditolak', () => {
+    expect(() => listSalesQuerySchema.parse({ nota_status: 'HILANG' })).toThrow();
   });
 });

@@ -30,6 +30,9 @@ const toSale = (h: salesRepo.TransaksiRow, items: salesRepo.DetailTransaksiRow[]
   dicatat_oleh: h.dicatat_oleh,
   pencatat: h.pencatat,
   nota_tipe: notaTipe(h.nota_path),
+  // Nota lama (sebelum migrasi 06) tanpa status dihitung MENUNGGU.
+  nota_status: h.nota_path ? (h.nota_status ?? 'MENUNGGU') : null,
+  nota_alasan_tolak: h.nota_status === 'DITOLAK' ? h.nota_alasan_tolak : null,
 });
 
 export const toSaleListItem = (r: salesRepo.RiwayatTransaksiRow) => ({
@@ -42,6 +45,8 @@ export const toSaleListItem = (r: salesRepo.RiwayatTransaksiRow) => ({
   daftar_produk: r.daftar_produk ?? '',
   waktu_pencatatan: toJakartaIso(r.waktu_pencatatan),
   pencatat: r.pencatat,
+  nota_status: r.nota_path ? (r.nota_status ?? 'MENUNGGU') : null,
+  nota_alasan_tolak: r.nota_status === 'DITOLAK' ? r.nota_alasan_tolak : null,
 });
 
 export const getSale = async (id: string) => {
@@ -58,6 +63,7 @@ export const listSales = async (q: ListSalesQuery) => {
     produk: q.produk,
     tanggalAwal: q.tanggal_awal,
     tanggalAkhir: q.tanggal_akhir,
+    notaStatus: q.nota_status,
     offset: (q.page - 1) * q.per_page,
     limit: q.per_page,
   });
@@ -157,17 +163,18 @@ export const updateSale = async (id: string, input: UpdateSaleInput) => {
   return getSale(id);
 };
 
-/** Unggah nota (sekali saja; nota yang sudah ada tidak bisa diganti). */
+/** Unggah nota. Nota yang sudah ada tidak bisa diganti, kecuali yang DITOLAK (unggah ulang). */
 export const uploadNota = async (id: string, file: NotaFile) => {
   const found = await salesRepo.findById(id);
   if (!found) throw Errors.notFound();
-  // Nota sekali unggah: tolak bila sudah ada (dicek lagi secara atomik di repository).
-  if (found.header.nota_path) throw Errors.notaLocked();
+  const lama = found.header.nota_path;
+  if (lama && found.header.nota_status !== 'DITOLAK') throw Errors.notaLocked();
   const relPath = await simpanNota('transaksi', id, file);
   if (!(await salesRepo.setNotaPath(id, relPath))) {
     await hapusNota(relPath); // kalah balapan dengan unggahan lain: buang file yang baru ditulis
     throw Errors.notaLocked();
   }
+  if (lama) await hapusNota(lama); // file nota yang ditolak sudah tidak dipakai
   return getSale(id);
 };
 

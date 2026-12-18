@@ -34,14 +34,22 @@ export const AUDIT_ACTIONS = [
   'SALE_CREATED',
   'SALE_UPDATED',
   'SALE_NOTA_UPLOADED',
+  'SALE_NOTA_APPROVED',
+  'SALE_NOTA_REJECTED',
   'SUPPLY_CREATED',
   'SUPPLY_UPDATED',
   'SUPPLY_NOTA_UPLOADED',
+  'SUPPLY_NOTA_APPROVED',
+  'SUPPLY_NOTA_REJECTED',
   'PRODUCT_CREATED',
   'PRODUCT_UPDATED',
   'PRODUCT_STATUS_CHANGED',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** Status verifikasi nota oleh Superadmin. NULL di database = belum ada nota. */
+export const NOTA_STATUS = ['MENUNGGU', 'DISETUJUI', 'DITOLAK'] as const;
+export type NotaStatus = (typeof NOTA_STATUS)[number];
 
 export interface FieldError {
   field: string;

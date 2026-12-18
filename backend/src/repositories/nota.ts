@@ -89,3 +89,56 @@ export const list = async (f: NotaFilter): Promise<{ rows: NotaListRow[]; total:
   const sets = r.recordsets as unknown as [NotaListRow[], { total: number }[]];
   return { rows: sets[0], total: sets[1][0]?.total ?? 0 };
 };
+
+/** Tabel + kolom kunci per jenis nota. Whitelist: tidak pernah dari input pengguna. */
+const TABEL = {
+  sales: { tabel: 'dbo.transaksi', id: 'transaksi_id', nomor: 'no_transaksi' },
+  supplies: { tabel: 'dbo.supply', id: 'supply_id', nomor: 'no_supply' },
+} as const;
+export type NotaJenisApi = keyof typeof TABEL;
+
+export interface NotaKeadaan {
+  nomor: string;
+  nota_path: string | null;
+  nota_status: NotaStatus | null;
+}
+
+/** Keadaan nota satu data. null bila datanya tidak ada. */
+export const cariKeadaan = async (jenis: NotaJenisApi, id: string): Promise<NotaKeadaan | null> => {
+  const t = TABEL[jenis];
+  const req = await getRequest();
+  const r = await req.input('id', sql.UniqueIdentifier, id).query<NotaKeadaan>(`
+    SELECT ${t.nomor} AS nomor, nota_path, nota_status
+    FROM ${t.tabel} WHERE ${t.id} = @id`);
+  return r.recordset[0] ?? null;
+};
+
+/**
+ * Simpan keputusan verifikasi HANYA bila nota masih MENUNGGU (atomik, jadi dua
+ * keputusan bersamaan tidak saling menimpa). Mengembalikan nomor data, atau
+ * null bila nota sudah diputuskan / belum ada.
+ */
+export const putuskan = async (
+  jenis: NotaJenisApi,
+  id: string,
+  status: 'DISETUJUI' | 'DITOLAK',
+  alasan: string | null,
+  verifikatorId: string,
+): Promise<string | null> => {
+  const t = TABEL[jenis];
+  const req = await getRequest();
+  const r = await req
+    .input('id', sql.UniqueIdentifier, id)
+    .input('status', sql.VarChar(10), status)
+    .input('alasan', sql.NVarChar(300), alasan)
+    .input('verifikator', sql.UniqueIdentifier, verifikatorId).query<{ nomor: string }>(`
+      UPDATE ${t.tabel}
+      SET nota_status = @status,
+          nota_alasan_tolak = @alasan,
+          nota_diverifikasi_oleh = @verifikator,
+          nota_diverifikasi_at = SYSDATETIME()
+      OUTPUT inserted.${t.nomor} AS nomor
+      WHERE ${t.id} = @id AND nota_path IS NOT NULL
+        AND ISNULL(nota_status, 'MENUNGGU') = 'MENUNGGU'`);
+  return r.recordset[0]?.nomor ?? null;
+};

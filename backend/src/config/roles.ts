@@ -25,6 +25,9 @@ export const AKSES_TRANSAKSI: Peran[] = ['SUPERADMIN', 'KASIR'];
 /** Rekap penjualan & supply: hanya pemilik. */
 export const AKSES_REKAP: Peran[] = ['SUPERADMIN'];
 
+/** Verifikasi nota (setujui/tolak): hanya pemilik. */
+export const AKSES_VERIFIKASI_NOTA: Peran[] = ['SUPERADMIN'];
+
 /** Halaman Audit Log (read-only): hanya pemilik. */
 export const AKSES_AUDIT: Peran[] = ['SUPERADMIN'];
 
@@ -48,6 +51,7 @@ export const MENU_BY_ROLE: Record<Peran, string[]> = {
     'laporan-penjualan',
     'laporan-supply',
     'manajemen-pengguna',
+    'verifikasi-nota',
     'audit-log',
     'akun',
   ],

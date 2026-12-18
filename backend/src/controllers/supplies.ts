@@ -56,7 +56,7 @@ export const deleteSupply = async (_req: Request, _res: Response): Promise<void>
   throw Errors.cannotDelete();
 };
 
-/** PUT /supplies/{id}/nota — unggah nota sekali (JPG, PNG, PDF, maks. 2 MB). Nota yang sudah ada tidak bisa diganti (409). */
+/** PUT /supplies/{id}/nota — unggah nota (JPG, PNG, PDF, maks. 2 MB). Nota yang sudah ada tidak bisa diganti (409), kecuali nota yang ditolak. */
 export const uploadNota = async (req: Request, res: Response): Promise<void> => {
   const id = assertUuid(String(req.params.id));
   const file = req.file as Express.Multer.File;

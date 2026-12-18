@@ -7,6 +7,7 @@ import {
   canManageProducts,
   canManageUsers,
   canRecordTransactions,
+  canVerifyNota,
   canViewAuditLog,
   canViewProducts,
   canViewReports,
@@ -24,6 +25,7 @@ import ProductListPage from './pages/ProductListPage';
 import RekapPage from './pages/RekapPage';
 import RiwayatPage from './pages/RiwayatPage';
 import TransactionFormPage from './pages/TransactionFormPage';
+import VerifikasiNotaPage from './pages/VerifikasiNotaPage';
 import type { AuthUser } from './types';
 
 const FORBIDDEN = 'Anda tidak memiliki izin untuk mengakses ini.';
@@ -78,6 +80,8 @@ function renderPage(route: Route, search: string) {
       return <AkunPage />;
     case 'pengguna':
       return <PenggunaPage />;
+    case 'verifikasi-nota':
+      return <VerifikasiNotaPage />;
     case 'audit-log':
       return <AuditLogPage />;
     default:
@@ -91,6 +95,7 @@ function isAllowed(route: Route, user: AuthUser): boolean {
   if (ruteTransaksi.includes(route.name)) return canRecordTransactions(user);
   if (ruteRekap.includes(route.name)) return canViewReports(user);
   if (route.name === 'pengguna') return canManageUsers(user);
+  if (route.name === 'verifikasi-nota') return canVerifyNota(user);
   if (route.name === 'audit-log') return canViewAuditLog(user);
   return true;
 }

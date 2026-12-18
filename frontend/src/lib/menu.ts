@@ -5,6 +5,7 @@ import {
   canManageUsers,
   canRecordTransactions,
   canViewAuditLog,
+  canVerifyNota,
   canViewProducts,
   canViewReports,
 } from './permissions';
@@ -110,6 +111,15 @@ export const MENU: MenuItem[] = [
     screen: 'Tambahan',
     activeOn: ['pengguna'],
     visible: canManageUsers,
+  },
+  {
+    label: 'Verifikasi Nota',
+    to: '/verifikasi-nota',
+    icon: 'shield',
+    description: 'Periksa, setujui, atau tolak nota yang diunggah',
+    screen: 'Tambahan',
+    activeOn: ['verifikasi-nota'],
+    visible: canVerifyNota,
   },
   {
     label: 'Audit Log',

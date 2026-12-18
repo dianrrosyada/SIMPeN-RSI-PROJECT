@@ -159,6 +159,8 @@ describe('Upload nota lewat API', () => {
         dicatat_oleh: USERS.KASIR.user_id,
         pencatat: 'Kasir',
         nota_path: null,
+        nota_status: null,
+        nota_alasan_tolak: null,
       },
       items: [],
     });
@@ -275,6 +277,8 @@ describe('Audit log', () => {
     dicatat_oleh: USERS.KASIR.user_id,
     pencatat: 'Kasir',
     nota_path: null,
+    nota_status: null,
+    nota_alasan_tolak: null,
   };
 
   it('positif: koreksi transaksi menambah satu baris SALE_UPDATED', async () => {
@@ -308,6 +312,8 @@ describe('Audit log', () => {
         dicatat_oleh: USERS.KASIR.user_id,
         pencatat: 'Kasir',
         nota_path: null,
+        nota_status: null,
+        nota_alasan_tolak: null,
       },
       items: [],
     });

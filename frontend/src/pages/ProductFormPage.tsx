@@ -164,6 +164,8 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
   const [errors, setErrors] = useState<FormErrors<Field>>({});
   const [saving, setSaving] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState(false);
+  // Payload yang menunggu konfirmasi karena harga masuknya diubah.
+  const [confirmHarga, setConfirmHarga] = useState<ProductInput | null>(null);
   const needsProduct = aksi !== 'tambah';
   const aturan = pricing.data ?? ATURAN_DEFAULT;
   const rincian = hitungHarga(toNumber(form.harga_modal), aturan);
@@ -197,6 +199,15 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
       status: form.status,
     };
 
+    // Ubah harga tidak langsung disimpan: minta konfirmasi dulu.
+    if (aksi === 'ubah' && selected && payload.harga_modal !== selected.harga_modal) {
+      setConfirmHarga(payload);
+      return;
+    }
+    await simpan(payload);
+  };
+
+  const simpan = async (payload: ProductInput) => {
     setSaving(true);
     try {
       if (aksi === 'tambah') {
@@ -230,6 +241,7 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
       show({ type: 'error', message: getErrorMessage(error) });
     } finally {
       setSaving(false);
+      setConfirmHarga(null);
     }
   };
 
@@ -353,6 +365,17 @@ function ProductEditor({ aksi, selected, categories }: EditorProps) {
           </button>
         </div>
       </form>
+
+      {confirmHarga && selected ? (
+        <ConfirmDialog
+          title="Ubah harga?"
+          message="Apakah Anda yakin ingin mengubah harga?"
+          confirmLabel="Ya, ubah harga"
+          busy={saving}
+          onConfirm={() => void simpan(confirmHarga)}
+          onCancel={() => setConfirmHarga(null)}
+        />
+      ) : null}
 
       {confirmStatus && selected ? (
         <ConfirmDialog

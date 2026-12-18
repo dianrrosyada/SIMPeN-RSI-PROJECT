@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { NotaStatusBadge } from '../components/Badge';
 import FormField from '../components/FormField';
 import Icon from '../components/Icon';
 import Link from '../components/Link';
+import NotaVerifikasiAksi from '../components/NotaVerifikasiAksi';
 import PageHeader from '../components/PageHeader';
 import Pagination from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/StatePanel';
 import { useAuth } from '../context/authContext';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
+import { refreshNotaRingkasan } from '../hooks/useNotaRingkasan';
 import {
   getSale,
   getSupply,
@@ -23,7 +26,7 @@ import {
 import { getErrorMessage } from '../lib/errors';
 import { useToast } from '../context/toastContext';
 import { formatRupiah, formatTanggal, formatWaktu, kedudukanLabel } from '../lib/format';
-import { canRecordTransactions } from '../lib/permissions';
+import { canRecordTransactions, canVerifyNota } from '../lib/permissions';
 import { navigate } from '../lib/router';
 import {
   buttonGhost,
@@ -39,7 +42,7 @@ import {
   tfootCell,
   thBase,
 } from '../lib/styles';
-import type { HistoryQuery, Sale, Supply } from '../types';
+import type { HistoryQuery, NotaStatus, Sale, Supply } from '../types';
 
 type Kind = 'penjualan' | 'supply';
 
@@ -50,6 +53,8 @@ interface Row {
   pihak: string;
   total: number;
   produk: string;
+  notaStatus: NotaStatus | null;
+  notaAlasan: string | null;
 }
 
 const base: Record<Kind, string> = { penjualan: '/transaksi', supply: '/supply' };
@@ -65,6 +70,8 @@ const fetchList = ({ kind, query }: { kind: Kind; query: HistoryQuery }) =>
           pihak: `${s.nama_konsumen} (${kedudukanLabel[s.kedudukan_konsumen]})`,
           total: s.total_harga,
           produk: s.daftar_produk,
+          notaStatus: s.nota_status,
+          notaAlasan: s.nota_alasan_tolak,
         })),
       }))
     : listSupplies(query).then((r) => ({
@@ -76,15 +83,21 @@ const fetchList = ({ kind, query }: { kind: Kind; query: HistoryQuery }) =>
           pihak: s.nama_supplier,
           total: s.total_harga,
           produk: s.daftar_produk,
+          notaStatus: s.nota_status,
+          notaAlasan: s.nota_alasan_tolak,
         })),
       }));
 
 /** Filter dibaca dari / ditulis ke query string, supaya tetap ada saat detail dibuka atau tombol Back ditekan. */
-function readQuery(search: string): { q: string; tanggal: string; page: number } {
+type NotaFilter = NotaStatus | 'BELUM_ADA' | '';
+
+function readQuery(search: string): { q: string; tanggal: string; nota: NotaFilter; page: number } {
   const params = new URLSearchParams(search);
+  const nota = params.get('nota_status') ?? '';
   return {
     q: params.get('q') ?? '',
     tanggal: params.get('tanggal') ?? '',
+    nota: (['MENUNGGU', 'DISETUJUI', 'DITOLAK', 'BELUM_ADA'].includes(nota) ? nota : '') as NotaFilter,
     page: Math.max(1, Math.floor(Number(params.get('page')) || 1)),
   };
 }
@@ -106,16 +119,25 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
     q: initial.q || undefined,
     tanggal_awal: initial.tanggal || undefined,
     tanggal_akhir: initial.tanggal || undefined,
+    nota_status: initial.nota || undefined,
     page: initial.page,
     per_page: 15,
   };
   const list = useApiQuery(fetchList, { kind, query });
 
-  const searchString = (next: { q?: string; tanggal?: string; page?: number }) =>
-    toQueryString({ q: next.q || undefined, tanggal: next.tanggal || undefined, page: next.page && next.page > 1 ? next.page : undefined });
+  const searchString = (next: { q?: string; tanggal?: string; nota?: string; page?: number }) =>
+    toQueryString({
+      q: next.q || undefined,
+      tanggal: next.tanggal || undefined,
+      nota_status: next.nota || undefined,
+      page: next.page && next.page > 1 ? next.page : undefined,
+    });
 
-  const go = (next: { q: string; tanggal: string }) =>
-    navigate(`${base[kind]}${searchString({ q: next.q.trim(), tanggal: next.tanggal, page: 1 })}`, { keepScroll: true });
+  const go = (next: { q: string; tanggal: string; nota?: string }) =>
+    navigate(
+      `${base[kind]}${searchString({ q: next.q.trim(), tanggal: next.tanggal, nota: next.nota ?? initial.nota, page: 1 })}`,
+      { keepScroll: true },
+    );
 
   // Pencarian langsung: kata kunci menunggu pengguna berhenti mengetik, tanggal langsung berlaku.
   const debounced = useDebouncedCallback((text: string) => go({ q: text, tanggal }));
@@ -145,14 +167,15 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
     navigate(base[kind], { keepScroll: true });
   };
 
-  const changeKind = (next: Kind) => navigate(base[next]);
-  const currentSearch = searchString({ q: initial.q, tanggal: initial.tanggal, page: initial.page });
+  const changeKind = (next: Kind) =>
+    navigate(`${base[next]}${searchString({ nota: initial.nota })}`);
+  const currentSearch = searchString({ q: initial.q, tanggal: initial.tanggal, nota: initial.nota, page: initial.page });
 
   return (
     <>
       <PageHeader title="Riwayat Transaksi / Supply" subtitle="Cari catatan transaksi atau supply dan lihat rinciannya" />
 
-      <form onSubmit={submitNow} className={`${filterCard} md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.5fr_auto] xl:items-end`}>
+      <form onSubmit={submitNow} className={`${filterCard} md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.5fr_auto] xl:items-end`}>
         <FormField id="jenis" label="Jenis">
           <select id="jenis" className={`${inputClass(false)} font-bold`} value={kind} onChange={(e) => changeKind(e.target.value as Kind)}>
             <option value="penjualan">Transaksi penjualan</option>
@@ -161,6 +184,20 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
         </FormField>
         <FormField id="tanggal" label="Tanggal">
           <input id="tanggal" type="date" className={inputClass(false)} value={tanggal} onChange={(e) => changeTanggal(e.target.value)} />
+        </FormField>
+        <FormField id="nota_status" label="Status nota">
+          <select
+            id="nota_status"
+            className={inputClass(false)}
+            value={initial.nota}
+            onChange={(e) => go({ q, tanggal, nota: e.target.value })}
+          >
+            <option value="">Semua status nota</option>
+            <option value="MENUNGGU">Menunggu konfirmasi</option>
+            <option value="DISETUJUI">Sudah terkonfirmasi</option>
+            <option value="DITOLAK">Ditolak — ganti nota</option>
+            <option value="BELUM_ADA">Belum ada nota</option>
+          </select>
         </FormField>
         <FormField id="q" label="Nomor atau nama">
           <div className="relative">
@@ -180,7 +217,12 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
             />
           </div>
         </FormField>
-        <button type="button" className={`${buttonSecondary} xl:w-40`} onClick={reset} disabled={!q && !tanggal && !initial.q && !initial.tanggal}>
+        <button
+          type="button"
+          className={`${buttonSecondary} xl:w-40`}
+          onClick={reset}
+          disabled={!q && !tanggal && !initial.q && !initial.tanggal && !initial.nota}
+        >
           Hapus filter
         </button>
       </form>
@@ -192,7 +234,7 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
       ) : list.data && list.data.length === 0 ? (
         <EmptyState
           message={
-            initial.q || initial.tanggal
+            initial.q || initial.tanggal || initial.nota
               ? 'Data tidak ditemukan.'
               : kind === 'penjualan'
                 ? 'Belum ada transaksi penjualan.'
@@ -209,6 +251,7 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
                   <th className={thBase}>No.</th>
                   <th className={thBase}>{kind === 'penjualan' ? 'Konsumen' : 'Supplier'}</th>
                   <th className={`${thBase} text-right`}>Total</th>
+                  <th className={thBase}>Nota</th>
                   <th className={`${thBase} w-28`}>Aksi</th>
                 </tr>
               </thead>
@@ -224,6 +267,18 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
                         {row.produk ? <span className="mt-0.5 line-clamp-1 text-xs text-text-muted">{row.produk}</span> : null}
                       </td>
                       <td className={`${tdBase} tabular text-right font-bold text-text`}>{formatRupiah(row.total)}</td>
+                      <td className={tdBase}>
+                        {row.notaStatus ? (
+                          <>
+                            <NotaStatusBadge status={row.notaStatus} />
+                            {row.notaStatus === 'DITOLAK' && row.notaAlasan ? (
+                              <span className="mt-1 block max-w-52 text-xs text-danger">{row.notaAlasan}</span>
+                            ) : null}
+                          </>
+                        ) : (
+                          <span className="text-xs font-bold text-text-muted">Belum ada nota</span>
+                        )}
+                      </td>
                       <td className={tdBase}>
                         <Link
                           to={`${base[kind]}/${row.id}${currentSearch}`}
@@ -244,7 +299,9 @@ export default function RiwayatPage({ kind, detailId, search }: RiwayatPageProps
             <Pagination
               meta={list.meta}
               onChange={(page) =>
-                navigate(`${base[kind]}${searchString({ q: initial.q, tanggal: initial.tanggal, page })}`, { keepScroll: true })
+                navigate(`${base[kind]}${searchString({ q: initial.q, tanggal: initial.tanggal, nota: initial.nota, page })}`, {
+                  keepScroll: true,
+                })
               }
             />
           ) : null}
@@ -381,7 +438,15 @@ function DetailPanel({ kind, id, closeTo }: { kind: Kind; id: string; closeTo: s
             </table>
           </div>
 
-          <NotaSection kind={kind} id={id} tipe={record.nota_tipe} onUploaded={detail.reload} />
+          <NotaSection
+            kind={kind}
+            id={id}
+            nomor={sale?.no_transaksi ?? supply?.no_supply ?? ''}
+            tipe={record.nota_tipe}
+            status={record.nota_status}
+            alasanTolak={record.nota_alasan_tolak}
+            onUploaded={detail.reload}
+          />
         </>
       )}
     </section>
@@ -394,22 +459,34 @@ const notaLabel: Record<string, string> = {
   'image/png': 'gambar PNG',
 };
 
-/** Lihat nota, atau unggah bila belum ada (JPG, PNG, PDF, maks. 2 MB). Nota yang sudah ada tidak bisa diganti. */
+/**
+ * Nota: lihat nota, unggah bila belum ada, unggah ulang bila ditolak.
+ * Superadmin juga bisa langsung menyetujui/menolak dari panel ini.
+ */
 function NotaSection({
   kind,
   id,
+  nomor,
   tipe,
+  status,
+  alasanTolak,
   onUploaded,
 }: {
   kind: Kind;
   id: string;
+  nomor: string;
   tipe: string | null;
+  status: NotaStatus | null;
+  alasanTolak: string | null;
   onUploaded: () => void;
 }) {
   const { show } = useToast();
+  const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const jenis = kind === 'penjualan' ? 'sales' : 'supplies';
+  const ditolak = status === 'DITOLAK';
+  const bolehUnggah = !tipe || ditolak;
 
   const lihat = async () => {
     try {
@@ -433,6 +510,7 @@ function NotaSection({
     try {
       const res = await uploadNota(jenis, id, file);
       show({ type: 'success', message: res.message || 'Nota berhasil diunggah.' });
+      void refreshNotaRingkasan();
       onUploaded();
     } catch (error) {
       show({ type: 'error', message: getErrorMessage(error) });
@@ -445,21 +523,29 @@ function NotaSection({
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3.5">
       <div className="text-sm">
-        <p className="font-bold text-text">Nota</p>
+        <p className="flex flex-wrap items-center gap-2 font-bold text-text">
+          Nota
+          {status ? <NotaStatusBadge status={status} /> : null}
+        </p>
         <p className="text-text-muted">
-          {tipe
-            ? `Sudah diunggah (${notaLabel[tipe] ?? 'file'}). Nota tidak dapat diganti.`
-            : 'Belum ada nota. JPG, PNG, atau PDF, maks. 2 MB. Setelah diunggah tidak dapat diganti.'}
+          {ditolak
+            ? `Nota ditolak${alasanTolak ? `: ${alasanTolak}` : ''}. Silakan unggah ulang nota yang benar.`
+            : tipe
+              ? `Sudah diunggah (${notaLabel[tipe] ?? 'file'}). Nota tidak dapat diganti.`
+              : 'Belum ada nota. JPG, PNG, atau PDF, maks. 2 MB. Nota akan diverifikasi Superadmin.'}
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {tipe ? (
           <button type="button" className={`${buttonSecondary} h-10 px-4`} onClick={lihat}>
             <Icon name="eye" size={15} />
             Lihat nota
           </button>
         ) : null}
-        {tipe ? null : (
+        {status === 'MENUNGGU' && canVerifyNota(user) ? (
+          <NotaVerifikasiAksi jenis={jenis} id={id} nomor={nomor} onDone={onUploaded} />
+        ) : null}
+        {bolehUnggah ? (
           <>
             <button
               type="button"
@@ -468,7 +554,7 @@ function NotaSection({
               disabled={busy}
             >
               <Icon name="plus" size={15} />
-              {busy ? 'Mengunggah…' : 'Upload nota'}
+              {busy ? 'Mengunggah…' : ditolak ? 'Upload ulang nota' : 'Upload nota'}
             </button>
             <input
               ref={inputRef}
@@ -479,7 +565,7 @@ function NotaSection({
               onChange={(e) => unggah(e.target.files?.[0])}
             />
           </>
-        )}
+        ) : null}
       </div>
     </div>
   );

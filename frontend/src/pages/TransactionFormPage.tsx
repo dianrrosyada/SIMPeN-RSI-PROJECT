@@ -7,6 +7,7 @@ import PageHeader from '../components/PageHeader';
 import { ErrorState, LoadingState } from '../components/StatePanel';
 import { useToast } from '../context/toastContext';
 import { useApiQuery } from '../hooks/useApiQuery';
+import { refreshNotaRingkasan } from '../hooks/useNotaRingkasan';
 import {
   createSale,
   createSupply,
@@ -41,7 +42,8 @@ import type { Kedudukan, Product, Sale, SaleInput, Supply, SupplyInput } from '.
  *             (ikut berubah bila harga masuk diubah di Kelola Data Produk).
  * Nomor transaksi/supply dibuat otomatis oleh backend dan tidak ditampilkan di form. Nota (JPG/PNG/PDF,
  * maks. 2 MB) boleh dilampirkan dan diunggah setelah data tersimpan.
- * Nota sekali unggah: bila sudah ada, form koreksi hanya menampilkan tombol lihat.
+ * Nota yang sudah ada tidak bisa diganti, kecuali nota yang ditolak Superadmin
+ * (form koreksi membuka unggah ulang).
  */
 
 type Kind = 'penjualan' | 'supply';
@@ -176,6 +178,7 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
   const [saving, setSaving] = useState(false);
   const [nota, setNota] = useState<File | null>(null);
   const notaAda = Boolean(initial?.nota_tipe);
+  const notaDitolak = initial?.nota_status === 'DITOLAK';
 
   /** Data yang dikirim ke server (tanpa nota; nota diunggah terpisah). */
   const buildPayload = (): SaleInput | SupplyInput => {
@@ -286,6 +289,10 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
     if (!tanggal) next.tanggal = required('Tanggal');
+    else if (tanggal > todayIso()) next.tanggal = 'Tanggal tidak boleh lebih dari hari ini.';
+    // Tanggal lama pada koreksi boleh tetap; tanggal baru/berubah maks. 14 hari ke belakang.
+    else if ((!isEdit || tanggal !== initial?.tanggal) && tanggal < earliestIso())
+      next.tanggal = `Tanggal tidak boleh lebih dari ${MAX_HARI_MUNDUR} hari ke belakang.`;
     const pihakError = checkText(pihak, text.pihakLabel, 150);
     if (pihakError) next[text.pihakField] = pihakError;
     if (kind === 'penjualan' && !kedudukan) next.kedudukan_konsumen = required('Kedudukan Konsumen');
@@ -318,7 +325,10 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
       });
     }
     if (!next.items && total > MAX_TOTAL) next.items = 'Total terlalu besar. Kurangi jumlah atau jumlah barang.';
-    if (nota) {
+    // Nota wajib: Kasir maupun Superadmin harus mengunggah nota saat mencatat
+    // penjualan/supply. Pada koreksi, wajib lagi bila nota belum ada atau ditolak.
+    if (!nota && (!notaAda || notaDitolak)) next.nota = 'Nota wajib diunggah.';
+    else if (nota) {
       if (!['image/jpeg', 'image/png', 'application/pdf'].includes(nota.type)) next.nota = 'File nota harus berupa JPG, PNG, atau PDF.';
       else if (nota.size > NOTA_MAX_BYTES) next.nota = 'Ukuran file nota maksimal 2 MB.';
     }
@@ -362,7 +372,8 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
       if (nota) {
         try {
           await uploadNota(text.notaApi, savedId, nota);
-          if (!dataBerubah) show({ type: 'success', message: 'Nota berhasil diunggah.' });
+          void refreshNotaRingkasan();
+          show({ type: 'success', message: 'Nota berhasil diunggah dan menunggu konfirmasi.' });
         } catch (error) {
           show({
             type: 'error',
@@ -402,6 +413,8 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
               type="date"
               className={inputClass(Boolean(errors.tanggal))}
               value={tanggal}
+              min={isEdit ? undefined : earliestIso()}
+              max={todayIso()}
               onChange={(e) => {
                 setTanggal(e.target.value);
                 clearError('tanggal');
@@ -560,8 +573,8 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
         </div>
 
         <div className="mt-6 max-w-xl">
-          {notaAda && editId ? (
-            // Nota sekali unggah: yang sudah ada hanya bisa dilihat, tidak bisa diganti.
+          {notaAda && !notaDitolak && editId ? (
+            // Nota yang sudah ada hanya bisa dilihat, tidak bisa diganti (kecuali ditolak).
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-4 py-3 text-sm">
               <span className="flex items-center gap-2 text-text-muted">
                 <Icon name="lock" size={14} />
@@ -579,9 +592,14 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
           ) : (
             <FormField
               id="nota"
-              label="Upload nota"
+              label={notaDitolak ? 'Upload ulang nota' : 'Upload nota'}
               error={errors.nota}
-              hint="Opsional. JPG, PNG, atau PDF, maksimal 2 MB. Setelah diunggah, nota tidak dapat diganti."
+              required
+              hint={
+                notaDitolak
+                  ? `Nota sebelumnya ditolak${initial?.nota_alasan_tolak ? `: ${initial.nota_alasan_tolak}` : ''}. Wajib unggah nota pengganti (JPG, PNG, atau PDF, maksimal 2 MB).`
+                  : 'Wajib. JPG, PNG, atau PDF, maksimal 2 MB. Nota akan diverifikasi Superadmin.'
+              }
             >
               <input
                 {...fieldA11y('nota', errors.nota)}
