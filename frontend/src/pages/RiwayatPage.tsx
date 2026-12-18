@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { NotaStatusBadge } from '../components/Badge';
-import ConfirmDialog from '../components/ConfirmDialog';
 import FormField from '../components/FormField';
 import Icon from '../components/Icon';
 import Link from '../components/Link';
@@ -485,7 +484,6 @@ function NotaSection({
   const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [fileMenunggu, setFileMenunggu] = useState<File | null>(null);
   const jenis = kind === 'penjualan' ? 'sales' : 'supplies';
   const ditolak = status === 'DITOLAK';
   const bolehUnggah = !tipe || ditolak;
@@ -498,7 +496,7 @@ function NotaSection({
     }
   };
 
-  const unggah = (file: File | undefined) => {
+  const unggah = async (file: File | undefined) => {
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) {
       show({ type: 'error', message: 'File nota harus berupa JPG, PNG, atau PDF.' });
@@ -508,15 +506,9 @@ function NotaSection({
       show({ type: 'error', message: 'Ukuran file nota maksimal 2 MB.' });
       return;
     }
-    // Minta konfirmasi dulu sebelum benar-benar mengunggah.
-    setFileMenunggu(file);
-  };
-
-  const unggahSekarang = async () => {
-    if (!fileMenunggu) return;
     setBusy(true);
     try {
-      const res = await uploadNota(jenis, id, fileMenunggu);
+      const res = await uploadNota(jenis, id, file);
       show({ type: 'success', message: res.message || 'Nota berhasil diunggah.' });
       void refreshNotaRingkasan();
       onUploaded();
@@ -524,7 +516,6 @@ function NotaSection({
       show({ type: 'error', message: getErrorMessage(error) });
     } finally {
       setBusy(false);
-      setFileMenunggu(null);
       if (inputRef.current) inputRef.current.value = '';
     }
   };
@@ -577,19 +568,6 @@ function NotaSection({
         ) : null}
       </div>
 
-      {fileMenunggu ? (
-        <ConfirmDialog
-          title="Upload nota?"
-          message="Yakin mengunggah nota ini?"
-          confirmLabel="Ya, unggah"
-          busy={busy}
-          onConfirm={() => void unggahSekarang()}
-          onCancel={() => {
-            setFileMenunggu(null);
-            if (inputRef.current) inputRef.current.value = '';
-          }}
-        />
-      ) : null}
     </div>
   );
 }

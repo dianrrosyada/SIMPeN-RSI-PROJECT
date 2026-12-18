@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import ConfirmDialog from '../components/ConfirmDialog';
 import FormField from '../components/FormField';
 import { fieldA11y } from '../lib/fieldA11y';
 import Icon, { Spinner } from '../components/Icon';
@@ -178,7 +177,6 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
   const [nota, setNota] = useState<File | null>(null);
-  const [confirmNota, setConfirmNota] = useState(false);
   const notaAda = Boolean(initial?.nota_tipe);
   const notaDitolak = initial?.nota_status === 'DITOLAK';
 
@@ -353,15 +351,6 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
       return;
     }
 
-    // Ada nota yang akan diunggah: minta konfirmasi dulu.
-    if (nota) {
-      setConfirmNota(true);
-      return;
-    }
-    await simpan(dataBerubah);
-  };
-
-  const simpan = async (dataBerubah: boolean) => {
     setSaving(true);
     try {
       let savedId = editId ?? '';
@@ -402,7 +391,6 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
       show({ type: 'error', message: getErrorMessage(error) });
     } finally {
       setSaving(false);
-      setConfirmNota(false);
     }
   };
 
@@ -663,18 +651,6 @@ function TransactionForm({ kind, editId, initial }: PageProps & { initial: Sale 
         ) : null}
       </form>
 
-      {confirmNota ? (
-        <ConfirmDialog
-          title="Upload nota?"
-          message="Yakin mengunggah nota ini?"
-          confirmLabel="Ya, unggah"
-          busy={saving}
-          onConfirm={() =>
-            void simpan(!editId || JSON.stringify(buildPayload()) !== payloadAwal.current)
-          }
-          onCancel={() => setConfirmNota(false)}
-        />
-      ) : null}
     </>
   );
 }
